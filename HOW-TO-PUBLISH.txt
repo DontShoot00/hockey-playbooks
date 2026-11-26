@@ -1,0 +1,57 @@
+HOCKEY PLAYBOOKS: ONE SITE, THREE APPS, YOUR OWN DOMAIN
+
+WHAT'S IN THIS FOLDER
+  index.html   home page where people pick a playbook
+  girls/       girls' ice hockey app     ->  yourdomain.com/girls
+  boys/        boys' ice hockey app      ->  yourdomain.com/boys
+  roller/      roller hockey app         ->  yourdomain.com/roller
+  img/         pictures for the home page
+Don't rename or move anything inside.
+
+-------------------------------------------------------------
+OPTION A: CLOUDFLARE (recommended if you buy the domain there)
+-------------------------------------------------------------
+1. Put the site online
+   - GitHub way: make ONE repository (e.g. "hockey-playbooks") and upload
+     everything inside this folder (index.html, girls, boys, roller, img).
+     In Cloudflare: Workers & Pages > Create application > Pages >
+     Connect to Git > pick the repository.
+     Framework: None. Build command: (leave empty). Output directory: /
+   - Or skip GitHub: Workers & Pages > Create application > Pages >
+     upload this folder directly.
+   You'll get a link like hockey-playbooks.pages.dev. Check it works.
+
+2. Get your domain onto Cloudflare
+   - Easiest: buy the domain from Cloudflare itself (Domain Registration).
+     It's automatically set up.
+   - Bought it somewhere else (GoDaddy, Namecheap, etc.)? In Cloudflare,
+     choose "Onboard a domain" and type your domain. Cloudflare gives you
+     two nameservers. Log in where you bought the domain and replace its
+     nameservers with those two. It can take a few hours to switch over.
+
+3. Connect the domain to the site
+   - Open your Pages project > Custom domains > Set up a custom domain.
+   - Type yourdomain.com and follow the prompts. Then add
+     www.yourdomain.com too so both work.
+
+-------------------------------------------------------------
+OPTION B: NETLIFY
+-------------------------------------------------------------
+1. Go to app.netlify.com/drop and drag this whole folder onto the page.
+   Sign up and claim the site right away (unclaimed sites are deleted).
+2. In the site: Domain management > Add a domain > type yourdomain.com.
+3. Follow Netlify's steps (it shows you which DNS records or
+   nameservers to set where you bought the domain).
+
+-------------------------------------------------------------
+ALREADY PUT THE APPS ONLINE SEPARATELY?
+-------------------------------------------------------------
+That's fine. Publish this combined folder as a new site and connect your
+domain to it. You can delete the old separate sites afterward, or leave
+them. People who installed an old one should open the new link and
+install again.
+
+UPDATING LATER
+Ask Claude for the change. Upload the new files to GitHub (or drag the
+new folder into your Cloudflare/Netlify project). Phones get the update
+the next time they open the app with internet.
