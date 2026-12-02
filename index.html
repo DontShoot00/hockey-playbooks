@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#0f1d2e">
+<meta name="description" content="Free hockey playbooks for new players: where to be on the ice or floor, 70+ practice drills, and the rules explained simply. Girls' ice, boys' ice, and roller hockey.">
+<title>Hockey Playbooks</title>
+<link rel="icon" type="image/png" sizes="32x32" href="img/favicon-32.png">
+<link rel="apple-touch-icon" href="img/apple-touch-icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700;800&family=Atkinson+Hyperlegible:wght@400;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  /* Layout idea: scoreboard header like the apps, then three big "pick your game" cards, each in its app's own color. */
+  --bg:#eef3f7; --surface:#ffffff; --ink:#0f1d2e; --muted:#56677a; --line:#d3dde7; --chip:#e3eaf1;
+  --girls:#d92f49; --boys:#1f4fa3; --roller:#e2531b;
+  --display:"Barlow Condensed","Arial Narrow",Arial,sans-serif;
+  --body:"Atkinson Hyperlegible",system-ui,-apple-system,"Segoe UI",sans-serif;
+  color-scheme:light;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){--bg:#0c1520;--surface:#14212f;--ink:#e7eef6;--muted:#9db0c4;--line:#253649;--chip:#1d2d3f;--girls:#ff5a70;--boys:#6c9bf5;--roller:#ff7a3d;color-scheme:dark}
+}
+:root[data-theme="dark"]{--bg:#0c1520;--surface:#14212f;--ink:#e7eef6;--muted:#9db0c4;--line:#253649;--chip:#1d2d3f;--girls:#ff5a70;--boys:#6c9bf5;--roller:#ff7a3d;color-scheme:dark}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font-family:var(--body);line-height:1.5}
+h1,h2{font-family:var(--display);text-transform:uppercase;line-height:1.02;margin:0;text-wrap:balance}
+a{color:inherit}
+:focus-visible{outline:3px solid var(--boys);outline-offset:3px;border-radius:8px}
+.wrap{max-width:1100px;margin:0 auto;padding:0 20px}
+header{background:#0f1d2e;color:#eef3f7;padding:40px 0 34px}
+header h1{font-size:clamp(2.6rem,7vw,4.4rem);font-weight:800}
+header h1 span{color:#ff5a70}
+header p{margin:10px 0 0;max-width:56ch;opacity:.85;font-size:1.08rem}
+.stripe{height:6px;background:linear-gradient(90deg,var(--girls) 0 33.3%,var(--boys) 33.3% 66.6%,var(--roller) 66.6%)}
+main.wrap{padding:34px 20px 40px}
+.pick{font-family:var(--display);font-size:1.5rem;text-transform:uppercase;letter-spacing:.04em;color:var(--muted);margin:0 0 16px}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(300px,100%),1fr));gap:18px}
+.card{display:flex;flex-direction:column;background:var(--surface);border:1px solid var(--line);border-top:8px solid var(--c);border-radius:18px;padding:22px;text-decoration:none;transition:transform .15s,box-shadow .15s}
+.card:hover{transform:translateY(-3px);box-shadow:0 12px 30px rgba(15,29,46,.12)}
+.card .top{display:flex;gap:16px;align-items:center}
+.card img{width:72px;height:72px;border-radius:18px;flex:none}
+.card .kind{font-family:var(--display);font-weight:700;font-size:.95rem;text-transform:uppercase;letter-spacing:.08em;color:var(--c)}
+.card h2{font-size:2.1rem}
+.card p{margin:14px 0 0;color:var(--muted)}
+.facts{display:flex;flex-wrap:wrap;gap:6px;margin:14px 0 18px}
+.facts span{font-size:.82rem;font-weight:700;background:var(--chip);padding:3px 10px;border-radius:999px}
+.go{margin-top:auto;display:inline-flex;align-items:center;justify-content:center;gap:8px;background:var(--c);color:#fff;font-weight:700;border-radius:12px;padding:12px 16px;font-size:1.05rem}
+.girls{--c:var(--girls)} .boys{--c:var(--boys)} .roller{--c:var(--roller)}
+.how{margin-top:34px;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(260px,100%),1fr));gap:18px}
+.how div{border-left:4px solid var(--line);padding:4px 0 4px 14px}
+.how b{font-family:var(--display);font-size:1.25rem;text-transform:uppercase;letter-spacing:.03em;display:block}
+.how span{color:var(--muted)}
+footer{color:var(--muted);font-size:.88rem;padding:8px 0 40px}
+@media (prefers-reduced-motion: reduce){.card{transition:none}.card:hover{transform:none}}
+</style>
+</head>
+<body>
+<header>
+  <div class="wrap">
+    <h1>Hockey <span>Playbooks</span></h1>
+    <p>Free playbooks for players who are just getting started. Learn where to be, practice with drills, and learn the rules. Pick your game below.</p>
+  </div>
+</header>
+<div class="stripe"></div>
+<main class="wrap">
+  <p class="pick">Choose your playbook</p>
+  <div class="cards">
+    <a class="card girls" href="girls/">
+      <div class="top"><img src="img/ice.png" alt=""><div><div class="kind">Ice hockey</div><h2>Girls</h2></div></div>
+      <p>Where to be on the ice in 5 game situations, drills for every skill, and the rules of girls' hockey, including no body checking.</p>
+      <div class="facts"><span>5 skaters + goalie</span><span>70 drills</span><span>Works offline</span></div>
+      <span class="go">Open the girls' playbook &rarr;</span>
+    </a>
+    <a class="card boys" href="boys/">
+      <div class="top"><img src="img/ice.png" alt=""><div><div class="kind">Ice hockey</div><h2>Boys</h2></div></div>
+      <p>The same ice playbook for boys, plus when body checking starts and how to give and take a check safely.</p>
+      <div class="facts"><span>5 skaters + goalie</span><span>71 drills</span><span>Works offline</span></div>
+      <span class="go">Open the boys' playbook &rarr;</span>
+    </a>
+    <a class="card roller" href="roller/">
+      <div class="top"><img src="img/roller.png" alt=""><div><div class="kind">Roller hockey</div><h2>Everyone</h2></div></div>
+      <p>4-on-4 positions, inline skating drills like T-stops and power slides, and roller rules: no offside, no icing, no checking.</p>
+      <div class="facts"><span>4 skaters + goalie</span><span>76 drills</span><span>Works offline</span></div>
+      <span class="go">Open the roller playbook &rarr;</span>
+    </a>
+  </div>
+
+  <div class="how">
+    <div><b>Put it on your phone</b><span>Open a playbook, then tap <strong>Install app</strong>. It gets its own icon on your home screen.</span></div>
+    <div><b>Use it at the rink</b><span>After you open it once, it works with no signal.</span></div>
+    <div><b>No sign-up</b><span>No accounts and no personal info. Your drill checkmarks stay on your own phone.</span></div>
+  </div>
+</main>
+<footer class="wrap">Positions shown are one common way to play each situation. Always follow your coach's plan and your league's rules.</footer>
+</body>
+</html>
