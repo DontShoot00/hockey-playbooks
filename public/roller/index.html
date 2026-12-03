@@ -197,7 +197,7 @@ svg.rink{width:100%;height:auto;display:block;min-width:520px}
 .gloss div{border-bottom:1px solid var(--line);padding:8px 0}
 .gloss b{font-family:var(--display);font-size:1.2rem;text-transform:uppercase;letter-spacing:.03em;display:block}
 .gloss span{color:var(--muted);font-size:.95rem}
-footer{color:var(--muted);font-size:.85rem;padding:10px 0 40px}
+footer{color:var(--muted);font-size:.85rem;padding:10px 0 96px}
 
 .short{display:none}
 button,a,.pl,label{touch-action:manipulation;-webkit-tap-highlight-color:transparent}
@@ -244,6 +244,10 @@ svg.rink.vert{min-width:0;width:auto;height:min(68vh,600px);max-width:100%;margi
 .homebtn{display:inline-flex;align-items:center;gap:6px;color:inherit;text-decoration:none;font-weight:700;font-size:.95rem;border:1.5px solid currentColor;border-radius:999px;padding:5px 14px 5px 10px;margin-bottom:12px;opacity:.85}
 .homebtn:hover{opacity:1}
 .homebtn svg{width:16px;height:16px}
+.homefab{position:fixed;left:16px;bottom:calc(16px + env(safe-area-inset-bottom,0px));z-index:40;display:inline-flex;align-items:center;gap:6px;background:var(--ink);color:var(--bg);text-decoration:none;font-weight:700;font-size:.95rem;border-radius:999px;padding:10px 16px 10px 12px;box-shadow:0 6px 20px rgba(6,12,19,.35);opacity:0;transform:translateY(12px);pointer-events:none;transition:opacity .2s,transform .2s}
+.homefab.show{opacity:1;transform:none;pointer-events:auto}
+.homefab svg{width:18px;height:18px}
+@media (prefers-reduced-motion: reduce){.homefab{transition:none}}
 @media (prefers-reduced-motion: reduce){
   .pl,.puck,.pbar i,.arrows{transition:none}
 }
@@ -345,6 +349,7 @@ svg.rink.vert{min-width:0;width:auto;height:min(68vh,600px);max-width:100%;margi
     <button class="close" id="iosClose" type="button">Got it</button>
   </div>
 </div>
+<a class="homefab" id="homeFab" href="../" aria-label="Back to the home page with all playbooks" tabindex="-1"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11l9-7 9 7"/><path d="M5 10v10h14V10"/></svg>Home</a>
 <footer class="wrap">Positions shown are one common way to play each situation. Coaches use different systems, so always follow your coach's plan.</footer>
 
 <script>
@@ -4369,6 +4374,18 @@ function route(){
 }
 window.addEventListener("hashchange",route);
 initPositions();initDrills();initRules();route();
+
+/* ---------- Floating Home button: shows once the top one scrolls away ---------- */
+(function(){
+  const top=document.querySelector(".homebtn"), fab=document.getElementById("homeFab");
+  if(!top||!fab) return;
+  const set=v=>{fab.classList.toggle("show",v);fab.tabIndex=v?0:-1;};
+  if("IntersectionObserver" in window){
+    new IntersectionObserver(es=>set(!es[0].isIntersecting)).observe(top);
+  } else {
+    const f=()=>set(top.getBoundingClientRect().bottom<0); addEventListener("scroll",f,{passive:true}); f();
+  }
+})();
 
 /* ---------- Install as an app ---------- */
 (function(){

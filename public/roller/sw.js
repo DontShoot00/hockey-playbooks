@@ -1,6 +1,6 @@
 /* Roller Time Playbook: offline support.
    Change VERSION whenever you upload a new index.html so phones pick up the update. */
-const VERSION = "rollertime-v3";
+const VERSION = "rollertime-v4";
 const PREFIX = "rollertime-v";
 const SHELL = [
   "./", "./index.html", "./manifest.webmanifest",
