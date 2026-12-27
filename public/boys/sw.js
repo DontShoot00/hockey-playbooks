@@ -1,6 +1,6 @@
 /* Ice Time Playbook: offline support.
    Change VERSION whenever you upload a new index.html so phones pick up the update. */
-const VERSION = "icetime-boys-v8";
+const VERSION = "icetime-boys-v9";
 const PREFIX = "icetime-boys-v";
 const SHELL = [
   "./", "./index.html", "./manifest.webmanifest",

@@ -3,6 +3,7 @@
   // The website files live in the "public" folder:
   //   public/index.html          -> home page
   //   public/girls, boys, roller -> the three playbook apps
+  //   public/board               -> the play board
   "name": "hockeytimeplaybook-com",
   "compatibility_date": "2025-09-01",
   "assets": {

@@ -15,15 +15,15 @@
 :root{
   /* Layout idea: scoreboard header like the apps, then three big "pick your game" cards, each in its app's own color. */
   --bg:#eef3f7; --surface:#ffffff; --ink:#0f1d2e; --muted:#56677a; --line:#d3dde7; --chip:#e3eaf1;
-  --girls:#d92f49; --boys:#1f4fa3; --roller:#e2531b;
+  --girls:#d92f49; --boys:#1f4fa3; --roller:#e2531b; --board:#0b7285;
   --display:"Barlow Condensed","Arial Narrow",Arial,sans-serif;
   --body:"Atkinson Hyperlegible",system-ui,-apple-system,"Segoe UI",sans-serif;
   color-scheme:light;
 }
 @media (prefers-color-scheme: dark){
-  :root:not([data-theme="light"]){--bg:#0c1520;--surface:#14212f;--ink:#e7eef6;--muted:#9db0c4;--line:#253649;--chip:#1d2d3f;--girls:#ff5a70;--boys:#6c9bf5;--roller:#ff7a3d;color-scheme:dark}
+  :root:not([data-theme="light"]){--bg:#0c1520;--surface:#14212f;--ink:#e7eef6;--muted:#9db0c4;--line:#253649;--chip:#1d2d3f;--girls:#ff5a70;--boys:#6c9bf5;--roller:#ff7a3d;--board:#2ba3b8;color-scheme:dark}
 }
-:root[data-theme="dark"]{--bg:#0c1520;--surface:#14212f;--ink:#e7eef6;--muted:#9db0c4;--line:#253649;--chip:#1d2d3f;--girls:#ff5a70;--boys:#6c9bf5;--roller:#ff7a3d;color-scheme:dark}
+:root[data-theme="dark"]{--bg:#0c1520;--surface:#14212f;--ink:#e7eef6;--muted:#9db0c4;--line:#253649;--chip:#1d2d3f;--girls:#ff5a70;--boys:#6c9bf5;--roller:#ff7a3d;--board:#2ba3b8;color-scheme:dark}
 *{box-sizing:border-box}
 html,body{margin:0}
 body{background:var(--bg);color:var(--ink);font-family:var(--body);line-height:1.5}
@@ -35,10 +35,10 @@ header{background:#0f1d2e;color:#eef3f7;padding:40px 0 34px}
 header h1{font-size:clamp(2.6rem,7vw,4.4rem);font-weight:800}
 header h1 span{color:#ff5a70}
 header p{margin:10px 0 0;max-width:56ch;opacity:.85;font-size:1.08rem}
-.stripe{height:6px;background:linear-gradient(90deg,var(--girls) 0 33.3%,var(--boys) 33.3% 66.6%,var(--roller) 66.6%)}
+.stripe{height:6px;background:linear-gradient(90deg,var(--girls) 0 25%,var(--boys) 25% 50%,var(--roller) 50% 75%,var(--board) 75%)}
 main.wrap{padding:34px 20px 40px}
 .pick{font-family:var(--display);font-size:1.5rem;text-transform:uppercase;letter-spacing:.04em;color:var(--muted);margin:0 0 16px}
-.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(300px,100%),1fr));gap:18px}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(400px,100%),1fr));gap:18px}
 .card{display:flex;flex-direction:column;background:var(--surface);border:1px solid var(--line);border-top:8px solid var(--c);border-radius:18px;padding:22px;text-decoration:none;transition:transform .15s,box-shadow .15s}
 .card:hover{transform:translateY(-3px);box-shadow:0 12px 30px rgba(15,29,46,.12)}
 .card .top{display:flex;gap:16px;align-items:center}
@@ -49,7 +49,7 @@ main.wrap{padding:34px 20px 40px}
 .facts{display:flex;flex-wrap:wrap;gap:6px;margin:14px 0 18px}
 .facts span{font-size:.82rem;font-weight:700;background:var(--chip);padding:3px 10px;border-radius:999px}
 .go{margin-top:auto;display:inline-flex;align-items:center;justify-content:center;gap:8px;background:var(--c);color:#fff;font-weight:700;border-radius:12px;padding:12px 16px;font-size:1.05rem}
-.girls{--c:var(--girls)} .boys{--c:var(--boys)} .roller{--c:var(--roller)}
+.girls{--c:var(--girls)} .boys{--c:var(--boys)} .roller{--c:var(--roller)} .board{--c:var(--board)}
 .how{margin-top:34px;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(260px,100%),1fr));gap:18px}
 .how div{border-left:4px solid var(--line);padding:4px 0 4px 14px}
 .how b{font-family:var(--display);font-size:1.25rem;text-transform:uppercase;letter-spacing:.03em;display:block}
@@ -86,6 +86,12 @@ footer{color:var(--muted);font-size:.88rem;padding:8px 0 40px}
       <p>4-on-4 positions, inline skating drills like T-stops and power slides, and roller rules: no offside, no icing, no checking.</p>
       <div class="facts"><span>4 skaters + goalie</span><span>206 drills</span><span>Works offline</span></div>
       <span class="go">Open the roller playbook &rarr;</span>
+    </a>
+    <a class="card board" href="board/">
+      <div class="top"><img src="img/board.png" alt=""><div><div class="kind">Ice hockey coaches</div><h2>Play Board</h2></div></div>
+      <p>Draw a play with your finger and watch it run. Comes with animated breakouts, forechecks, power plays, faceoffs and more, with jobs for every position.</p>
+      <div class="facts"><span>54 plays</span><span>14U to 18U</span><span>Works offline</span></div>
+      <span class="go">Open the play board &rarr;</span>
     </a>
   </div>
 
