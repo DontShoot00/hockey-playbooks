@@ -1,0 +1,658 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<title>Roller play board</title>
+<meta name="theme-color" content="#b33d0c">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Roller Board">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="description" content="Draw roller hockey plays and watch them run. Animated 4-on-4 plays and drills, with jobs for every position.">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Barlow:wght@400;500;600&display=swap">
+<style>
+:root{color-scheme:dark;--bg:#b33d0c;--deep:#6f2506;--lift:#a83b0e;--ink:#fff;--soft:#ffdccb;--ice:#f1f4f7;--red:#0f1d2e;--kick:#ffd43b;--us:#1440b4;--them:#c4162d}
+:root[data-theme=dark]{--bg:#5c1f05;--deep:#381303;--lift:#8a3009;--ice:#e4e9ee}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#5c1f05;--deep:#381303;--lift:#8a3009;--ice:#e4e9ee}}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.4 Barlow,system-ui,sans-serif;overflow:hidden;-webkit-tap-highlight-color:transparent}
+h1,h2,h3,button,.lab{font-family:"Barlow Condensed","Arial Narrow",sans-serif;font-weight:700;margin:0}
+button,input,select,textarea{font-size:16px;color:inherit}
+button{min-height:44px;min-width:44px;border:0;border-radius:8px;background:var(--lift);padding:0 12px;font-size:18px;cursor:pointer;white-space:nowrap;touch-action:manipulation;display:inline-flex;align-items:center;justify-content:center;gap:7px}
+button svg{width:22px;height:22px;flex:none;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+button:disabled{opacity:.4;cursor:default}
+button[aria-pressed=true],.go{background:#fff;color:#6f2506}
+input,select,textarea{font-family:inherit;background:var(--deep);border:1.5px solid var(--lift);border-radius:8px;min-height:44px;padding:8px 12px;width:100%}
+::placeholder{color:#f3c3ac}
+:focus-visible{outline:3px solid var(--kick);outline-offset:2px}
+[hidden]{display:none!important}
+.row{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;padding:2px}.row::-webkit-scrollbar{display:none}.row>*{flex:none}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style></head><body>
+<style>
+#app{height:100%;display:grid;grid-template-columns:minmax(0,1fr);padding:env(safe-area-inset-top,0) env(safe-area-inset-right,0) env(safe-area-inset-bottom,0) env(safe-area-inset-left,0)}
+#main{display:grid;grid-template-rows:auto minmax(0,1fr) auto;height:100%;min-height:0}
+#top{display:flex;gap:8px;align-items:center;padding:8px 12px}
+#top h1{flex:1;font-size:clamp(20px,5vw,30px);line-height:1.05;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+#home{display:inline-flex;align-items:center;justify-content:center;width:44px;height:44px;flex:none;border-radius:8px;background:var(--lift);color:inherit}#home svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linejoin:round;stroke-linecap:round}
+@media(max-width:480px){#top{gap:6px;padding-inline:10px}#top h1{font-size:17px;-webkit-line-clamp:3}}
+#top button:not(.seg *),#home{background:var(--deep)!important}#play{outline:2px solid #ffffff80;outline-offset:-2px}
+.seg{display:flex;background:var(--deep);border-radius:10px;padding:2px}.seg button{background:none}.seg button[aria-pressed=true]{background:#fff}
+#stage{position:relative;min-height:0;touch-action:none;user-select:none;-webkit-user-select:none}
+#rink{position:absolute;inset:0;width:100%;height:100%;display:block}
+#rink.draw{cursor:crosshair}
+.lab{font-family:"Barlow Condensed","Arial Narrow",sans-serif;text-anchor:middle;fill:#fff}
+#toast{position:absolute;left:50%;bottom:10px;transform:translateX(-50%);background:var(--deep);border:2px solid #fff;border-radius:10px;padding:8px 14px;width:max-content;max-width:calc(100% - 24px);display:flex;gap:10px;align-items:center;z-index:3}
+</style>
+<div id="app"><aside id="book" aria-label="Playbook"></aside>
+<main id="main">
+<header id="top">
+ <a id="home" href="../" aria-label="Back to the home page with all playbooks"><svg viewBox="0 0 24 24"><path d="M3 11l9-7 9 7M6 9.5V20h12V9.5"/></svg></a>
+ <button id="openBook" aria-label="Open playbook"><svg viewBox="0 0 24 24"><path d="M4 5h16M4 12h16M4 19h16"/></svg><span class="wide">Plays</span></button>
+ <h1 id="title">Roller play board</h1>
+ <div class="seg" role="group" aria-label="Mode"><button id="mWatch" aria-pressed="true">Watch</button><button id="mDraw" aria-pressed="false">Draw</button></div>
+</header>
+<div id="stage"><svg id="rink" role="img" aria-label="Roller rink with the current play"><g id="gRink"></g><g id="gInk"></g><g id="gRoute"></g><g id="gLive"></g><g id="gTok"></g></svg>
+ <div id="toast" role="status" hidden></div></div>
+<style>
+#panel{background:var(--deep);padding:8px 12px 10px;display:grid;gap:8px}
+#trans{display:flex;gap:4px;align-items:center;flex-wrap:wrap}#trans button{padding:0 6px;font-size:16px}#trans #zoom{flex:1 0 50px;max-width:110px;padding:0}@media(max-width:400px){#trans{gap:3px}}
+#play{background:var(--red);min-width:56px}#play svg{fill:#fff}
+#scrub{flex:1 0 100%;order:-1;height:30px;min-height:0;margin:0;padding:0;border:0;background:none;accent-color:var(--kick)}
+#say{height:104px;padding-top:4px;overflow:auto}#say p{margin:0 0 4px}#say b{font-weight:600}
+#cap{font-size:17px;font-weight:500}#job,#desc{color:var(--soft)}
+#ctx{min-height:48px;display:flex;align-items:center}#ctx>*{flex:1}#ctx .row>*{flex:none}
+#ctx input.sm{width:86px}
+.tools button{flex-direction:column;gap:1px;min-height:54px;font-size:15px;padding:4px 10px;min-width:60px}
+#steps button{padding:0 14px}
+@media(max-width:480px){.wide{display:none}#panel{padding-inline:10px}}
+@media(min-width:1000px){#app{grid-template-columns:340px minmax(0,1fr)}#openBook{display:none}}
+@media(orientation:landscape) and (max-height:520px){
+ #main{grid-template-columns:minmax(0,1fr) minmax(280px,38%);grid-template-rows:auto minmax(0,1fr)}
+ #stage{grid-row:1/3}#top{grid-column:2;grid-row:1}#panel{grid-column:2;grid-row:2;overflow:auto;align-content:start}#top h1{font-size:17px}.wide{display:none}#say{height:auto}}
+</style>
+<section id="panel" aria-label="Controls">
+ <div id="trans">
+  <button id="prev" aria-label="Back one step"><svg viewBox="0 0 24 24"><path d="M18 6l-8 6 8 6zM6 6v12"/></svg></button>
+  <button id="play" aria-label="Play"></button>
+  <button id="next" aria-label="Play one step"><svg viewBox="0 0 24 24"><path d="M6 6l8 6-8 6zM18 6v12"/></svg></button>
+  <input id="scrub" type="range" min="0" max="100" value="0" aria-label="Position in the play">
+  <button id="speed" aria-label="Speed">1x</button>
+  <button id="loop" aria-pressed="false" aria-label="Repeat"><svg viewBox="0 0 24 24"><path d="M17 3l3 3-3 3M4 11V9a3 3 0 013-3h13M7 21l-3-3 3-3M20 13v2a3 3 0 01-3 3H4"/></svg></button>
+  <button id="zoom" aria-label="Change rink view">Full rink</button>
+  <button id="mirror" aria-label="Mirror play left to right"><svg viewBox="0 0 24 24"><path d="M12 3v18M9 7l-6 10h6zM15 7l6 10h-6z"/></svg></button>
+ </div>
+ <div id="watch"><div class="row" id="pos" role="group" aria-label="Follow a position"></div><div id="say"><p id="cap"></p><p id="job"></p></div></div>
+ <div id="draw" hidden>
+  <div class="row tools" id="tools" role="group" aria-label="Drawing tools"></div>
+  <div class="row" id="steps" style="margin-top:6px"></div>
+  <div id="ctx"></div>
+ </div>
+</section></main></div>
+<style>
+#book{background:var(--deep);display:flex;flex-direction:column;gap:8px;padding:12px;height:100%;min-height:0;overflow:hidden}
+#book h2{font-size:28px;flex:1}#book .hd{display:flex;gap:8px;align-items:center}
+#list{overflow-y:auto;flex:1;min-height:0;overscroll-behavior:contain}
+#list h3{font-size:21px;padding:14px 0 6px;position:sticky;top:0;background:var(--deep);z-index:1}
+.card{display:grid;grid-template-columns:104px minmax(0,1fr);gap:10px;width:100%;text-align:left;justify-content:stretch;white-space:normal;padding:6px;margin-bottom:6px;background:none;min-height:60px;font:600 17px/1.2 Barlow,sans-serif}
+.card:hover{background:var(--bg)}.card[aria-current=true]{background:var(--bg);outline:2px solid var(--kick);outline-offset:-2px}
+.card .th{width:104px;height:54px;background:var(--ice);border-radius:7px;stroke:none;fill:none;display:block}
+.card small{display:block;font:400 14px/1.25 Barlow,sans-serif;color:var(--soft)}
+@media(max-width:999px){#book{position:fixed;inset:0;z-index:10;padding:max(12px,env(safe-area-inset-top,0px)) 14px env(safe-area-inset-bottom,0);transform:translateX(-102%);visibility:hidden;transition:transform .2s,visibility .2s}#book.open{transform:none;visibility:visible}}
+@media(min-width:1000px){#shut{display:none}}
+dialog{border:0;border-radius:14px;background:var(--bg);color:var(--ink);padding:18px;width:min(560px,calc(100vw - 24px));max-height:88%;overflow:auto}dialog::backdrop{background:#000a}
+dialog h2{font-size:28px;margin-bottom:12px}dialog label{display:block;font-weight:600;margin:10px 0}dialog label :is(input,select,textarea){margin-top:4px;font-weight:400}
+dialog .act{display:flex;flex-wrap:wrap;gap:8px;margin-top:16px}summary{min-height:44px;display:flex;align-items:center;font-weight:600;cursor:pointer}
+.tpl{display:grid;gap:8px}.tpl button{justify-content:flex-start}
+</style>
+<dialog id="dSave" aria-labelledby="sH"><form id="fSave"><h2 id="sH">Save play</h2>
+ <label>Name<input id="sName" maxlength="70" required></label>
+ <label>Section<select id="sCat"></select></label>
+ <label>What it is for<textarea id="sDesc" rows="2" maxlength="400"></textarea></label>
+ <details><summary>Jobs by position (optional)</summary><div id="sRoles"></div></details>
+ <div class="act"><button class="go" id="sGo">Save</button><button type="button" id="sCopy">Save as a copy</button><button type="button" id="sDel">Delete</button><button type="button" data-x>Cancel</button></div></form></dialog>
+<dialog id="dNew" aria-labelledby="nH"><h2 id="nH">New play</h2><div class="tpl" id="tpl"></div><div class="act"><button data-x>Cancel</button></div></dialog>
+<script>
+{
+// Built-in roller playbook, 4-on-4. Rink is 200 x 85 ft. We attack toward x=200; y=0 is our left side.
+// at: start spots (lf rf ld rd g = us, 1 2 = their forwards, 4 5 = their D, 6 = their goalie)
+// s: steps [moves, puck, caption, pass release 0-1]. A move starting with 'b' is backward skating.
+// puck: 'id' = pass to, {to,v} = pass along points v, {at,v} = puck to open floor, {s:[x,y]} = shot
+// r: jobs in order LF, RF, LD, RD, G
+const G=[15,42.5],N=[185,42.5];
+const BOOK=[
+{n:'Up the wall',c:'Breakouts',v:'def',d:'The first breakout to learn. D to the forward on the boards, then inside to the other forward.',pk:[7,18],
+at:{ld:[20,26],rd:[18,52],lf:[44,14],rf:[46,52],g:G,1:[46,30],2:[62,56],4:[96,26],5:[96,60]},
+s:[[{ld:[[7,19]],rd:[[14,50]],lf:[[32,6]],rf:[[28,40]],1:[[22,25]]},0,'LD goes back for it and looks over a shoulder. LF gets to the boards.'],
+[{rf:[[30,29],[42,24]],1:[[13,21]],lf:[[33,5]]},'lf','Up the boards to LF. RF swings underneath.',.2],
+[{rf:[[60,28],[74,36]],lf:[[50,8]],ld:[[20,28]],2:[[60,44]]},'rf','LF moves it inside right away.',.1],
+[{rf:[[100,42]],lf:[[102,15]],ld:[[58,28]],rd:[[44,48]],4:['b',[122,30]],5:['b',[122,56]]},0,'RF carries up the middle. LD can join, RD stays back.']],
+r:['Get to the boards early, back to the wall. Move it in one touch.','Swing low through the middle and time it so you get the puck moving.','Look before you get there. Pass flat, then follow the play.','Stay in front of the net until the puck is out, then be the safety.','Call it out: "time" or "man on".']},
+
+{n:'Around the back: D-to-D',c:'Breakouts',v:'def',d:'One side is covered, so change sides behind the net.',pk:'ld',
+at:{ld:[8,20],rd:[12,58],lf:[40,26],rf:[38,76],g:G,1:[24,26],2:[48,54],4:[96,28],5:[96,60]},
+s:[[{rd:[[7,66]],lf:[[25,48]],1:[[13,25]]},'rd','LD goes behind the net to RD.'],
+[{rf:[[40,80]],lf:[[31,61],[43,65]],1:[[20,46]],2:[[54,72]]},'rf','RD goes up to RF on the boards.',.2],
+[{lf:[[68,54]],rf:[[56,79]],2:[[52,77]],ld:[[16,36]]},'lf','Inside to LF, who has crossed under.',.1],
+[{lf:[[102,46]],rf:[[104,74]],ld:[[42,34]],rd:[[52,58]],4:['b',[122,32]],5:['b',[122,58]]},0,'Out clean. One D joins, one stays.']],
+r:['Follow the puck across the middle. You are always the inside pass.','Be on the boards before RD gets the puck.','One look, then a firm pass behind the net. Get back in front.','Open up early and move it in one motion.','Yell "over" when the strong side is shut off.']},
+
+{n:'Long pass',c:'Breakouts',v:'full',d:'No offside in roller, so a forward can be all the way down the floor. One pass and you are in alone.',pk:'rd',
+at:{rd:[12,56],ld:[17,30],rf:[40,74],lf:[72,18],g:G,1:[36,44],2:[52,34],4:[112,24],5:[102,62],6:N},
+s:[[{rd:[[24,58]],lf:[[110,10],[134,24]],rf:[[56,74]],1:[[34,48]],4:[[118,20]],5:[[98,64]]},0,'LF sprints behind their D while RD gets his head up.'],
+[{lf:[[154,30]],4:[[142,18]],rf:[[80,70]],2:[[70,34]]},'lf','One long, flat pass up the middle.',.1],
+[{lf:[[173,36]],4:[[160,27]],rf:[[118,62]],5:[[130,52]]},0,'LF is in alone.'],
+[{lf:[[177,39]]},{s:[189,44]},'Finish.',.25]],
+r:['Pick your moment. Leave when RD has time and is looking up.','Give RD a short option in case the long one is covered.','Stay in front of our net in case it gets picked off.','Head up first. If it is not there, use RF.','You can start this one too: stop it, set it, call the runner.']},
+
+{n:'Give-and-go exit',c:'Breakouts',v:'def',d:'The D passes, keeps skating and gets it back. Four players attacking, not two.',pk:'rd',
+at:{rd:[14,52],ld:[16,28],rf:[36,72],lf:[52,24],g:G,1:[42,46],2:[62,40],4:[98,28],5:[98,60]},
+s:[[{rd:[[26,54]],rf:[[46,74]],1:[[36,52]]},0,'RD skates out and draws the first forechecker.'],
+[{rd:[[42,40],[58,46]],rf:[[52,74]],1:[[40,58]],2:[[62,30]]},'rf','Pass to RF, then jump past the checker.',.05],
+[{rd:[[80,46]],rf:[[68,72]],lf:[[84,18]],2:[[72,34]]},'rd','RF gives it right back.',.15],
+[{rd:[[102,44]],lf:[[104,16]],rf:[[98,70]],ld:[[52,38]],4:['b',[122,30]],5:['b',[122,58]]},0,'Three up the floor with LD home.']],
+r:['Get wide and pull a defender with you.','Catch it and move it back in one motion.','You are the safety. When RD goes, you stay.','Pass and go. Do not watch your pass.','See who stays back. Tell LD if nobody did.']},
+
+{n:'2-on-1',c:'Rush',v:'full',d:'You will see a lot of these in roller. Make the D choose, then take what is left.',pk:'lf',
+at:{lf:[90,26],rf:[88,60],rd:[62,50],ld:[56,30],4:[114,43],6:N},
+s:[[{lf:[[132,22]],rf:[[130,64]],rd:[[92,48]],4:['b',[150,43]]},0,'Get wide and get speed.'],
+[{lf:[[160,26]],rf:[[162,61]],4:['b',[170,40]],rd:[[116,46]]},0,'LF looks at the net the whole way.'],
+[{rf:[[177,51]],lf:[[168,28]],4:['b',[174,36]]},'rf','The D leans to LF, so it goes across.',.25],
+[{rf:[[180,49]],lf:[[178,32]]},{s:[189,44]},'Quick release.',.1]],
+r:['Shoot-first look. Pass only when the D leaves the lane.','Stick on the floor, level with or behind the puck.','Home. Watch for the puck coming back fast.','Follow to center as a trailer.','If you face this: take the shooter, your D takes the pass.']},
+
+{n:'D joins: 3-on-2',c:'Rush',v:'full',d:'Forwards go wide and deep, and the D arrives late in the middle.',pk:'lf',
+at:{lf:[92,20],rf:[92,66],rd:[70,50],ld:[60,36],g:G,4:[118,32],5:[118,54],6:N},
+s:[[{lf:[[130,16]],rf:[[130,68]],rd:[[106,46]],ld:[[84,38]],4:['b',[146,30]],5:['b',[146,54]]},0,'Forwards take the outside. RD jumps into the middle.'],
+[{lf:[[156,15]],rf:[[172,58]],rd:[[136,44]],4:['b',[163,25]],5:['b',[173,50]],ld:[[104,40]]},0,'RF drives the net and takes a defender.'],
+[{rd:[[154,42]],4:['b',[166,27]]},'rd','LF hits RD coming down the middle.',.3],
+[{rd:[[158,41]],rf:[[181,50]]},{s:[189,41]},'Shoot in stride, RF on the rebound.',.25]],
+r:['Go wide with speed and wait for the late man.','Drive the net. You are the reason RD is open.','Stay home. RD went, so you do not.','Read it: go only if you have the puck clean and LD is back.','Come out and be ready for a long pass the other way.']},
+
+{n:'Cross and drop',c:'Rush',v:'full',d:'Two forwards swap lanes. Defenders have to switch or get beat.',pk:'lf',
+at:{lf:[108,22],rf:[108,66],ld:[84,32],rd:[84,54],g:G,4:[134,32],5:[134,54],6:N},
+s:[[{lf:[[126,34],[138,54]],rf:[[118,60]],4:['b',[150,40]],5:['b',[152,60]],ld:[[96,32]],rd:[[94,54]]},0,'LF cuts across in front.'],
+[{rf:[[128,44],[142,28]],lf:[[158,66]],5:['b',[166,62]],4:['b',[160,42]],rd:[[106,50]]},'rf','LF leaves it for RF going behind him.',.05],
+[{rf:[[166,26]],lf:[[177,56]],4:[[166,31]],5:["b",[176,49]]},0,'RF turns the corner with a step.'],
+[{rf:[[172,22]],lf:[[181,53]],4:[[168,30]],5:[[171,48]]},{to:'lf',v:[[177,36]]},'Across the top of the crease to LF.',.3],
+[{},{s:[189,45]},'Tap it in.',.05]],
+r:['Carry it across with speed, drop it soft, keep going to the far post.','Time it so you cross right behind LF.','Hold back in the middle.','You can be a third man, but only to the top of the zone.','Know that this play is coming when two forwards cross.']},
+
+{n:'Pull it back and reload',c:'Rush',v:'full',d:'No offside means you can take the puck back out any time. Keep it, change sides, go again.',pk:'lf',
+at:{lf:[130,16],rf:[120,62],ld:[94,32],rd:[92,56],g:G,4:[146,22],5:[148,46],1:[124,30],2:[120,48],6:N},
+s:[[{lf:[[136,24],[148,34]],1:[[116,28]],ld:['b',[88,30]]},'ld','No lane, so LF sends it back to LD.',.1],
+[{rf:[[136,76],[150,75]],rd:['b',[86,60]],1:[[98,32]],2:[[108,56]]},'rd','Across to RD. RF sneaks down the far side.',.2],
+[{rf:[[162,70]],lf:[[164,38]],5:[[158,58]],4:[[158,32]]},'rf','RD finds RF behind the coverage.',.15],
+[{lf:[[174,42]],rf:[[170,68]],5:[[166,63]],4:[[168,31]]},'lf','To LF in front.',.3],
+[{lf:[[177,42]]},{s:[189,40]},'Shoot.',.1]],
+r:['Stay in the attack after you pass. You do not have to clear out.','Slide behind their D while they watch the puck.','Give LF an easy pass back. Get depth.','Eyes up. The far side opens when the puck changes sides.','Stay active. You may get a pass back here too.']},
+
+{n:'Corner cycle: D comes down',c:'Attack',v:'off',d:'The forward goes up, the D goes down, and they trade jobs. The box in front of you breaks apart.',pk:'rf',
+at:{rf:[186,72],lf:[172,34],rd:[142,60],ld:[134,32],4:[180,64],5:[180,42],1:[160,30],2:[158,56],6:N},
+s:[[{rf:[[174,79],[162,79]],4:[[170,73]],2:[[156,62]]},0,'RF carries up the boards with a defender on him.'],
+[{rd:[[160,68],[178,72]],rf:[[148,78]],4:[[162,74]],2:[[148,68]]},'rd','RD cuts down behind him and takes it.',.35],
+[{rd:[[187,62]],rf:[[138,62]],5:[[185,51]],lf:[[168,40]],1:[[158,40]]},0,'RD attacks the goal line. RF drops back to the top for him.'],
+[{lf:[[174,40]],5:[[186,54]]},'lf','To LF in the slot.',.25],
+[{lf:[[177,41]]},{s:[189,40]},'Quick shot.',.1]],
+r:['Hang in the slot and find the space when their D moves.','Go up the boards slowly enough to bring your man, then cover for RD.','You are the only safety at first. Stay in the middle.','Go hard when RF comes up. If you do not get it, get back.','Stay ready at the far end.']},
+
+{n:'Low to high shot',c:'Attack',v:'off',d:'Corner to the top, across, and shoot with a forward in front.',pk:'lf',
+at:{lf:[186,14],rf:[179,48],ld:[142,22],rd:[140,58],4:[181,21],5:[174,42],1:[158,24],2:[156,50],6:N},
+s:[[{ld:[[140,20]],1:[[152,26]]},'ld','LF moves it up to LD.',.2],
+[{rd:[[143,56]],1:[[148,30]],2:[[153,46]],lf:[[178,24]]},'rd','Across to RD.',.15],
+[{rd:[[149,56]],2:[[156,48]],rf:[[180,46]]},0,'RD steps in. There is no line to hold, so use the space.'],
+[{lf:[[181,35]]},{s:[189,43]},'Low shot through RF.',.15]],
+r:['Pass, then go to the near post for the rebound.','Stand in the goalie\'s eyes and keep your stick free to tip.','Catch and move it. Then slide to the middle as the safety.','Low and on net. Blocked shots become breakaways in roller.','Come out to the top of your crease and watch for a long pass.']},
+
+{n:'From behind the net',c:'Attack',v:'off',d:'Set up behind the goal line and make the defenders turn their heads.',pk:'rf',
+at:{rf:[184,66],lf:[168,26],ld:[142,30],rd:[142,56],4:[178,30],5:[179,58],1:[156,34],2:[156,54],6:N},
+s:[[{rf:[[193,57],[194,43]],lf:[[166,30]],5:[[180,50]]},0,'RF stops behind the net.'],
+[{rf:[[194,34],[193,55]],lf:[[166,36]],4:[[178,34]],rd:[[154,62]],2:[[160,46]]},0,'Fake left, come back right.'],
+[{rd:[[170,56]],5:[[182,51]],2:[[164,48]]},'rd','RD jumps in and gets it out front.',.35],
+[{rd:[[174,53]]},{s:[189,42]},'One-timer.',.1]],
+r:['Hold a defender on the far side by staying a threat.','Be patient. The net protects you.','Stay back. RD has gone in.','Come in late, stick ready.','Not much to do but stay alert.']},
+
+{n:'1-1-2 forecheck',c:'Forecheck',v:'off',d:'One goes, one reads, two stay back. The safe everyday forecheck.',pk:'4',
+at:{lf:[164,36],rf:[146,48],ld:[118,30],rd:[118,56],4:[190,28],5:[186,60],1:[162,14],2:[150,64],6:N},
+s:[[{lf:[[176,38],[185,32]],4:[[193,18],[185,10]],rf:[[154,28]],1:[[160,7]]},0,'LF takes away the middle and turns him up the boards.'],
+[{rf:[[160,14]],ld:[[132,24]],lf:[[177,18]],rd:[[116,46]]},'1','The pass goes to the boards, where RF is waiting.',.25],
+[{lf:[[172,32]],1:[[156,5]]},'rf','RF gets a stick on it and takes it.',.25],
+[{lf:[[175,36]],rf:[[166,16]]},'lf','To LF in the slot.',.2],
+[{lf:[[178,38]]},{s:[189,44]},'Shoot before they are set.',.1]],
+r:['First one in. Curve so he can only go one way. No hits, use your stick.','Second one in. Read where the pass is going and get there.','Step up on your side only if RD has the middle.','Stay in the middle. Nobody gets behind you.','Be ready to come out for a long pass.']},
+
+{n:'2-2 pressure forecheck',c:'Forecheck',v:'off',d:'Both forwards go. Use it when you need a goal or they struggle with pressure.',pk:'4',
+at:{lf:[160,24],rf:[160,56],ld:[120,32],rd:[122,60],4:[190,22],5:[187,61],1:[160,8],2:[158,79],6:N},
+s:[[{lf:[[178,22],[186,19]],rf:[[178,58],[182,58]],4:[[194,32]],rd:[[132,68]],ld:[[118,40]]},0,'Each forward takes a D.'],
+[{rd:[[151,76]],ld:[[116,48]],lf:[[188,26]],2:[[157,80]]},{to:'2',v:[[195,54],[187,74],[172,81]]},'He throws it around the boards. RD reads it and steps up.',.15],
+[{rf:[[172,54]],rd:[[153,76]]},'rd','RD takes it off him.',.2],
+[{rf:[[173,50]],lf:[[180,34]]},'rf','Inside to RF.',.25],
+[{rf:[[176,48]],lf:[[181,37]]},{s:[189,41]},'Shoot.',.1]],
+r:['Go hard at the puck, stick in the lane, body under control.','Take away the pass to the other D.','You are the last one back. Do not cross the middle of the floor.','Go only if you are sure you get there. If not, back up.','You are the third defender. Expect long passes.']},
+
+{n:'Drop back and wait',c:'Forecheck',v:'full',d:'Protecting a lead. Two forwards at center, two D behind, and make them come through you.',pk:'4',
+at:{lf:[118,32],rf:[114,58],ld:[82,30],rd:[84,56],g:G,4:[148,40],5:[150,66],1:[108,16],2:[104,74],6:N},
+s:[[{lf:[[128,36]],4:[[136,54],[128,58]],rf:[[112,68]],2:[[96,78]],1:[[92,20]],ld:[[78,26]]},0,'LF steers him to the right side.'],
+[{rd:[[91,74]],rf:[[104,69]],ld:[[78,42]]},'2','He passes up the boards. RD steps, RF closes from behind.',.25],
+[{rd:[[93,75]],lf:[[142,28]]},'rd','RD takes it. LF is already gone the other way.',.25],
+[{lf:[[166,32]],rf:[[122,62]],4:[[142,48]]},'lf','No offside: hit LF deep right away.',.1],
+[{lf:[[176,38]]},{s:[189,45]},'Finish the counter.',.25]],
+r:['Steer, do not chase. When we win it, take off.','Shut the boards on your side.','Mark the player sneaking behind. That is your only job.','Step up when the pass is in the air.','Call out anyone behind the D.']},
+
+{n:'Box defense',c:'Defense',v:'def',d:'Four corners that move together. Easy to learn and it keeps the middle closed.',pk:'1',
+at:{ld:[18,22],rd:[18,46],lf:[42,26],rf:[42,54],g:G,1:[10,13],2:[23,50],4:[62,20],5:[62,60]},
+s:[[{1:[[14,6],[27,6]],ld:[[16,13],[25,12]],lf:[[42,21]],rd:[[17,40]]},0,'LD stays with the puck on the boards. RD has the net.'],
+[{lf:[[52,22]],ld:[[21,28]],rf:[[38,45]]},'4','Up to the top. LF gets out in the shot lane.',.25],
+[{rf:[[52,56]],lf:[[40,34]],rd:[[19,47]],g:[[15,44]]},'5','Across. RF goes out, LF drops in.',.15],
+[{rf:[[55,57]],ld:[[19,34]]},{s:[15,44]},'Shot from far out. The goalie sees it all the way.',.3],
+[{rd:[[18,58],[20,63]],rf:[[42,72]]},{at:[19,64]},'RD gets to the rebound first.',0]],
+r:['Top left corner. Out on the shooter, then back in the box.','Top right corner. Same thing on your side.','Low left. Battle in your corner, then back to the net.','Low right. Net front first, always.','Stop the first one, steer the rebound wide.']},
+
+{n:'Player-on-player defense',c:'Defense',v:'def',d:'Everyone takes one player and stays between him and the net. Best when they pass well.',pk:'1',
+at:{ld:[17,24],rd:[19,44],lf:[52,26],rf:[50,54],g:G,1:[12,16],2:[24,50],4:[62,20],5:[62,60]},
+s:[[{1:[[16,7],[34,8]],ld:[[21,15],[33,15]],4:[[48,34],[26,32]],lf:[[44,34],[23,34]]},0,'D1 cuts to the net. LF goes with him the whole way.'],
+[{5:[[58,48]],rf:[[51,48]],2:[[14,64]],rd:[[14,57]]},'5','No one open low, so it goes back up top.',.25],
+[{rf:[[55,49]],2:[[30,74]],rd:[[27,67]],ld:[[34,20]]},0,'RF is tight on D2. Everyone still has a man.'],
+[{rd:[[33,70]],2:[[38,76]]},'rd','He forces it and RD gets there first.',.3]],
+r:['Your man goes, you go. Do not hand him off unless you both call it.','Same. Stay on the net side of your man.','Take the forward in your corner. Stick on puck, no contact.','Take the other forward. Never lose sight of him.','Call out any player who is alone.']},
+
+{n:'Watch the sneak-behind',c:'Defense',v:'full',d:'With no offside, a player can wait behind you. One D always goes with him.',pk:'5',
+at:{ld:[100,30],rd:[96,56],lf:[132,28],rf:[132,60],g:G,5:[158,48],4:[160,24],1:[122,16],2:[116,72]},
+s:[[{1:[[96,10],[62,20]],ld:['b',[60,28]],rf:[[140,54]],rd:['b',[84,50]]},0,'F1 slips behind. LD turns and goes with him.'],
+[{1:[[48,28]],ld:[[52,35]],rd:[[70,46]]},{at:[56,33]},'The long pass comes. LD is on the inside of it.',.1],
+[{ld:[[56,34]],lf:[[112,22]],rf:[[118,64]],1:[[44,26]]},0,'LD picks it off.'],
+[{rf:[[132,62]],lf:[[134,20]]},'rf','Everyone else is caught up the floor. Go the other way fast.',.15]],
+r:['Pressure the passer so the long ball is rushed.','Same. Hurry him, then turn and go.','Find the deep man before you look at the puck.','Cover the middle when your partner drops.','You see the whole floor. Yell "behind you!"']},
+
+{n:'Defending a 2-on-1',c:'Defense',v:'full',d:'Take the pass away. The goalie has the shot.',pk:'1',
+at:{ld:[90,42],rf:[126,40],g:[18,42.5],1:[110,26],2:[112,60]},
+s:[[{1:[[72,24]],2:[[75,60]],ld:['b',[54,42]],rf:[[94,40]]},0,'LD backs up in the middle.'],
+[{1:[[42,26]],2:[[42,58]],ld:['b',[30,43]],rf:[[64,46]],g:[[17,39]]},0,'Stick in the lane. Do not dive at the shooter.'],
+[{ld:['b',[25,42]],g:[[17,38.5]],1:[[36,28]],rf:[[46,54]],2:[[34,56]]},{s:[17,38]},'He has to shoot, and the goalie is square.',.4],
+[{ld:[[20,31]],rf:[[36,64]]},{at:[19,30]},'LD clears the rebound.',0]],
+r:['If you are the first one back, take the far man.','First one back takes the far man.','Middle of the floor, stick down flat.','Same job if you are the one back.','Come out, get square, trust your D.']},
+
+{n:'4-on-3 power play: diamond',c:'Power play',v:'off',d:'One on top, one on each side, one at the net.',pk:'rd',
+at:{rd:[138,42],lf:[160,17],rf:[160,68],ld:[180,44],1:[153,42],4:[173,33],5:[173,53],6:N},
+s:[[{lf:[[162,18]],1:[[153,34]],4:[[170,28]]},'lf','To the left. The triangle turns.',.15],
+[{rd:[[140,46]],1:[[151,42]],4:[[173,35]]},'rd','Back to the top.',.2],
+[{rf:[[165,65]],5:[[171,57]],1:[[153,48]]},'rf','One more, to RF.',.1],
+[{ld:[[181,46]],5:[[170,60]]},{s:[189,41]},'Shoot with LD in front.',.05]],
+r:['Left side. Shoot, or pass across.','Right side. Feet set, ready to one-time.','Net front in this set. Screen, then rebound.','Top. Quick touches, stay in the middle. You are also the safety.','Be ready. A shorthanded breakaway can come from anywhere.']},
+
+{n:'4-on-3 power play: back door',c:'Power play',v:'off',d:'Load up the right side, then hit the D coming in on the left.',pk:'rf',
+at:{rf:[162,75],lf:[187,64],ld:[142,28],rd:[138,58],1:[153,56],4:[175,37],5:[175,58],6:N},
+s:[[{rd:[[140,56]],1:[[148,52]]},'rd','Up top to pull the high killer.',.2],
+[{rf:[[166,74]],1:[[154,60]],ld:[[148,26]]},'rf','Back to RF.',.25],
+[{lf:[[190,60]],5:[[182,61]]},'lf','Down to the goal line.',.2],
+[{ld:[[170,29]],4:[[182,38]],1:[[160,52]]},'ld','LD is alone on the back side.',.35],
+[{ld:[[174,30]]},{s:[189,40]},'Open net side.',.1]],
+r:['Goal line. Look across before you get the puck.','Right wall. You run it from here.','Weak side. Sneak in when their heads turn.','Top. You are the only one back, so no risky passes.','Stay ready.']},
+
+{n:'Penalty kill triangle',c:'Penalty kill',v:'def',d:'3-on-4. One high, two low, sticks in the lanes. Give them the outside.',pk:'4',
+at:{lf:[46,42],ld:[23,32],rd:[23,54],g:G,4:[64,43],1:[40,14],2:[40,72],5:[18,45]},
+s:[[{lf:[[43,36]],ld:[[27,25]],rd:[[20,46]],g:[[15,40]]},'1','To the left. LD steps out, RD takes the net.',.2],
+[{lf:[[50,42]],ld:[[23,32]],rd:[[22,52]],g:[[15,42.5]]},'4','Back to the top, reset.',.2],
+[{rd:[[28,61]],ld:[[20,40]],lf:[[43,50]],g:[[15,45]]},'2','To the right. RD out, LD to the net.',.2],
+[{rd:[[33,64]],lf:[[42,58]]},'rd','RD gets a stick on the pass.',.4],
+[{lf:[[60,56]]},{at:[186,78]},'All the way down the floor. No icing in roller.',.2]],
+r:['Top of the triangle. Side to side, do not chase low.','If you are the forward killing, LF\'s job is yours.','Low left. Out to the shooter, then straight back.','Low right. Same on your side.','Best killer on the floor. Hold everything you can.']},
+
+{n:'Center draw: win and go',c:'Faceoffs',v:'full',d:'Win it back and send RF right away. No offside means he can leave on the drop.',pk:[100,42.5],
+at:{lf:[96,42.5],rf:[96,62],ld:[80,30],rd:[80,55],g:G,1:[104,42.5],2:[104,62],4:[122,30],5:[120,56],6:N},
+s:[[{ld:['b',[75,30]],rf:[[122,75]],lf:[[93,46]],5:[[118,62]],2:[[92,53]]},'ld','LF pulls it back to LD.',0],
+[{rd:['b',[73,56]],rf:[[146,74]],1:[[84,36]],5:[[132,66]],lf:[[100,34]]},'rd','Across to RD while RF gets behind them.',.2],
+[{rf:[[164,68]],5:[[148,60]],lf:[[124,30]]},'rf','Long pass to RF.',.15],
+[{rf:[[176,54]],lf:[[152,34]],4:[[150,40]]},{s:[189,41]},'Cut in and shoot.',.6]],
+r:['Win it back, then follow the play up the left side.','Go on the drop. If we lose it, turn and get back.','Quick across. Do not hold it.','Head up. RF first, LF second.','Ready on the drop. A lost draw can be a breakaway.']},
+
+{n:'Attacking draw: quick shot',c:'Faceoffs',v:'off',d:'Win it straight back and shoot through bodies.',pk:[169,20.5],
+at:{lf:[165,20.5],rf:[164,38],ld:[144,18],rd:[136,46],1:[173,20.5],2:[172,38],4:[182,18],5:[180,44],6:N},
+s:[[{ld:[[146,21]],rf:[[174,45]],lf:[[168,24]],2:[[166,34]]},'ld','LF pulls it to LD.',0],
+[{ld:[[150,30]],rf:[[178,48]],lf:[[174,30]]},0,'One stride to the middle. RF goes to the net.'],
+[{lf:[[181,35]]},{s:[189,43]},'Low and through.',.15]],
+r:['Win it back, then go to the net.','Go to the goalie\'s eyes as the puck drops.','Step in and shoot. You can stand closer, because there is no line to hold.','You are the safety. Do not go in.','If we lose it, look for the long pass.']},
+
+{n:'Defending draw: win and out',c:'Faceoffs',v:'def',d:'Win it to the corner, go behind the net, and up the far side.',pk:[31,20.5],
+at:{lf:[27,20.5],rf:[28,38],ld:[14,22],rd:[17,44],g:G,1:[35,20.5],2:[36,38],4:[60,16],5:[62,46]},
+s:[[{ld:[[9,20]],lf:[[25,25]],rd:[[11,56]],rf:[[32,60]]},'ld','LF wins it to the corner.',0],
+[{rd:[[7,65]],rf:[[34,79]],lf:[[20,47]],1:[[17,23]],2:[[36,52]]},'rd','Behind the net to RD.',.2],
+[{rf:[[40,80]],lf:[[32,64],[46,62]],2:[[53,78]]},'rf','Up the boards to RF.',.2],
+[{rf:[[62,78]],lf:[[74,52]],ld:[[20,34]]},'lf','Inside to LF and out.',.1]],
+r:['Win it back or tie up his stick. Then swing low.','Get to the far boards right after the win.','Go to the corner on the drop, then move it.','Get behind the net early on the far side.','Check that all four are lined up before the drop.']},
+
+{n:'Goalie: stop it and set it',c:'Goalie',v:'def',d:'Teams throw the puck in a lot when there is no icing. The goalie can start the breakout.',pk:'2',
+at:{ld:[52,28],rd:[50,56],lf:[72,26],rf:[74,70],g:G,2:[104,16],1:[92,40]},
+s:[[{g:[[12,51],[6,50]],rd:[[32,60]],ld:[[34,32]],rf:[[54,77]],lf:[[52,40]],1:[[66,40]]},{at:[5,49],v:[[40,3],[16,5],[5,18],[2.5,34]]},'They fire it around the boards. The goalie goes early.',.05],
+[{rd:[[16,64],[9,62]],ld:[[18,34]],rf:[[38,79]],lf:[[32,46]],1:[[36,40]]},0,'Stopped and set off the wall.'],
+[{g:[[9,52],[15,42.5]],rd:[[7,61]],1:[[20,42]]},'rd','Short pass to RD, then back to the net.',.1],
+[{lf:[[38,62]],rf:[[40,80]]},'rf','Up to RF and out.',.25]],
+r:['Come low in the middle to help.','Get to the boards on RD\'s side.','Stand in front of the empty net.','Get back quickly and call "leave it" or "set it".','Go right away or stay. Stop it, set it, get back.']},
+
+{n:'Goalie: cross-floor pass',c:'Goalie',v:'def',d:'Four-on-four leaves open passing lanes. Get across, get set, then make the save.',pk:'1',
+at:{g:[14,38.5],ld:[24,24],rd:[24,50],1:[28,14],2:[34,66],4:[60,40]},
+s:[[{g:[[17,41.5]],ld:[[26,30]]},'4','Out to the top of the crease for the point.',.25],
+[{g:[[17,46]],rd:[[28,59]],ld:[[21,36]]},'2','Eyes first, then push across.',.2],
+[{g:[[16.5,47]],2:[[31,64]]},{s:[17,48]},'Set and square before the shot.',.35],
+[{rd:[[19,62]],g:[[14.5,46]]},{at:[18,63]},'Rebound to the corner, back to the post.',0]],
+r:['Get back and take the late man.','Get back and pressure the top.','Take the man at the back door.','Close the space on the shooter, then get the rebound.','Head turns first. Push, stop, be still when he shoots.']},
+
+{n:'5-on-4: goalie pulled',c:'Late game',v:'off',d:'Extra skater, two at the net, keep it moving.',pk:'lf',
+at:{lf:[164,14],rf:[184,62],ld:[140,28],rd:[140,56],x:[179,42],1:[154,30],2:[154,52],4:[175,30],5:[175,54],6:N},
+s:[[{ld:[[142,28]],1:[[150,26]]},'ld','LF moves it to the top.',.2],
+[{rd:[[144,54]],2:[[151,50]],lf:[[168,20]]},'rd','Across to RD.',.15],
+[{rf:[[186,60]],2:[[150,55]],5:[[180,58]]},'rf','Down low. The box has to turn around.',.2],
+[{lf:[[172,29]],4:[[181,37]],x:[[177,48]],5:[[183,54]]},'lf','Across to LF on the back side.',.3],
+[{lf:[[175,31]]},{s:[189,41]},'Shoot, everybody to the net.',.1]],
+r:['Left wall. When the puck goes low right, get to the far post.','Goal line. Look across first.','Stay at the top. A turnover is an empty-net goal.','Middle of the top. Move it fast.','Go to the bench only when we have the puck under control.']},
+
+{n:'3-on-3 give-and-go',c:'Late game',v:'off',d:'Lots of floor. Pass, sprint past your man, get it back.',pk:'lf',
+at:{lf:[132,22],rf:[140,62],rd:[122,46],1:[142,26],2:[150,58],4:[162,42],6:N},
+s:[[{lf:[[146,38],[160,30]],rf:[[142,60]],1:[[144,34]]},'rf','LF passes and takes off past his man.',.05],
+[{lf:[[170,28]],1:[[160,36]],4:[[170,46]],rf:[[150,66]],2:[[156,60]]},{to:'lf',v:[[152,42]]},'Right back to LF.',.15],
+[{rf:[[177,58]],lf:[[172,24]],4:[[174,33]],2:[[168,60]]},0,'D1 has to come over.'],
+[{rf:[[180,54]],4:[[174,29]]},{to:'rf',v:[[179,36]]},'Across to RF.',.2],
+[{},{s:[189,45]},'Finish.',.05]],
+r:['Pass and go. The first three steps win it.','Give it back quickly, then go to the far post.','If you are out there, you have RD\'s job.','Stay back. Do not chase.','A save here often starts a breakaway for us.']},
+
+{n:'Drill: 2-on-1 both ways',c:'Drills',v:'full',d:'Attack one D, then the D starts the next group the other way. Great for conditioning.',pk:'lf',
+at:{lf:[72,24],rf:[70,60],4:[104,42],6:N,k1:[72,8],k2:[72,76]},
+s:[[{lf:[[118,20]],rf:[[116,64]],4:['b',[142,42]]},0,'Leave together from the cones.'],
+[{lf:[[154,24]],rf:[[156,62]],4:['b',[168,41]]},0,'Get wide and make the D choose.'],
+[{rf:[[174,52]],4:['b',[173,35]]},'rf','Pass if the D leans.',.3],
+[{rf:[[178,50]],lf:[[178,33]]},{s:[189,44]},'Shoot, one rebound, then the next three go.',.1]],
+r:['Carry with your head up.','Stay a step behind the puck.','Run the D spot. Stay in the middle.','Run the D spot. Stay in the middle.','Take every shot like a game.']},
+
+{n:'Drill: box passing and shot',c:'Drills',v:'off',d:'Four players, one puck. Keep it moving around the box, then shoot on the call.',pk:'ld',
+at:{ld:[142,28],rd:[142,58],rf:[172,66],lf:[172,20],6:N,k1:[156,43]},
+s:[[{},'rd','Across the top.',.1],
+[{},'rf','Down the side.',.1],
+[{lf:[[174,30]]},'lf','Through the middle on the call.',.1],
+[{lf:[[177,33]],rf:[[180,52]]},{s:[189,44]},'Shoot. Everyone rotates one spot.',.1]],
+r:['Open your stick before the pass comes.','Same. Then go for the rebound.','Firm, flat passes. Roller pucks bounce if you slap at them.','One touch if you can.','Follow the puck with your head, then your feet.']},
+
+{n:'Drill: 1-on-1 angling',c:'Drills',v:'full',d:'No body checking in roller, so win it with feet, angle and stick.',pk:'1',
+at:{ld:[70,42],1:[112,30],g:G,k1:[112,20],k2:[70,52]},
+s:[[{1:[[94,20]],ld:[[80,34],[80,27]]},0,'The forward leaves. The D skates up on an inside angle.'],
+[{1:[[66,11]],ld:['b',[60,20]]},0,'Turn and match speed, always on the inside.'],
+[{1:[[40,7]],ld:[[35,14]]},0,'Run him out of room on the boards.'],
+[{ld:[[28,9]],1:[[33,5]]},'ld','Stick on puck and skate away with it.',.4]],
+r:['Take the attacker spot. Change speeds.','Take the attacker spot from the other side.','Inside shoulder on his outside shoulder. No contact needed.','Run it on the right side.','Come out, then back in as he gets closer.']},
+
+{n:'Drill: breakout to 3-on-2',c:'Drills',v:'full',d:'All four players: break out, join the rush, finish.',pk:'ld',
+at:{ld:[8,20],rd:[14,50],lf:[36,8],rf:[34,46],g:G,4:[116,32],5:[116,54],6:N},
+s:[[{lf:[[34,6]],rf:[[32,32],[42,24]]},'lf','LD up the boards.',.2],
+[{rf:[[64,30],[76,40]],lf:[[54,10]],rd:[[42,56]],ld:[[18,28]]},'rf','Inside to RF.',.1],
+[{rf:[[108,42]],lf:[[108,16]],rd:[[94,66]],ld:[[56,36]],4:['b',[142,32]],5:['b',[142,54]]},0,'RD joins on the right side.'],
+[{rd:[[140,70]],rf:[[150,44]],lf:[[142,16]],ld:[[92,40]],4:['b',[164,32]],5:['b',[162,58]]},'rd','Wide to RD.',.15],
+[{lf:[[172,28]],rd:[[156,70]],rf:[[176,48]],5:['b',[168,62]],4:['b',[174,41]]},0,'RF drives the middle.'],
+[{lf:[[175,30]],rf:[[181,49]]},{to:'lf',v:[[164,40]]},'Back across to LF.',.15],
+[{lf:[[178,33]]},{s:[189,44]},'Shoot, then hustle back.',.1]],
+r:['On the boards, then wide, then the back post.','Swing, carry, drive.','Start it, then stay home as the safety.','Join only when RF has it clean.','Play the puck out, then get set for the next group.']}
+];
+// Suggested age to introduce each play. Anything not listed is 14U.
+const LV={16:['Give-and-go exit','Cross and drop','Pull it back','Corner cycle','From behind','2-2 pressure','Player-on-player','4-on-3 power play: back','Goalie: stop it','5-on-4','3-on-3','Drill: breakout to 3'],18:['Drop back and wait']};
+const level=n=>[18,16].find(a=>LV[a].some(x=>n.startsWith(x)))||14;
+// ---- Engine: turns a play into positions over time ----
+const POS=['LF','RF','LD','RD','G'],OPP={1:'F1',2:'F2',4:'D1',5:'D2',6:'G'};
+const dist=(a,b)=>Math.hypot(a[0]-b[0],a[1]-b[1]),clamp=(v,a,b)=>Math.max(a,Math.min(b,v)),mix=(a,b,t)=>[a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t];
+function fromBook(b,i){
+  const pl=Object.entries(b.at).map(([id,p])=>{
+    if(id[0]==='k')return{id,t:'k',l:'',p:[...p]};
+    if(OPP[id])return{id,t:'b',l:OPP[id],p:[...p]};
+    return{id,t:'a',l:id==='x'?'X':id.toUpperCase(),p:[...p]}});
+  const steps=b.s.map(([m,e,note,rel])=>{
+    const mv={};for(const k in m){const back=m[k][0]==='b';mv[k]={b:back,pts:(back?m[k].slice(1):m[k]).map(p=>[...p])}}
+    let ev=null;if(typeof e==='string')ev={k:'pass',to:e,v:[]};else if(e&&e.to)ev={k:'pass',to:e.to,v:e.v||[]};else if(e&&e.at)ev={k:'dump',at:e.at,v:e.v||[]};else if(e&&e.s)ev={k:'shot',at:e.s,v:[]};
+    if(ev)ev.rel=rel??.3;
+    return{mv,ev,note:note||'',ink:[]}});
+  const roles={};POS.forEach((p,j)=>roles[p]=b.r[j]||'');
+  return{id:'book-'+i,book:true,lv:level(b.n),name:b.n,cat:b.c,desc:b.d,view:b.v,players:pl,puck:typeof b.pk==='string'?{by:b.pk}:{at:[...b.pk]},steps,roles}}
+function smooth(p){ // Catmull-Rom through the points
+  if(p.length<3)return p.slice();
+  const out=[p[0]];
+  for(let i=0;i<p.length-1;i++){const a=p[i-1]||p[i],b=p[i],c=p[i+1],d=p[i+2]||c;
+    for(let j=1;j<=8;j++){const t=j/8,u=t*t,w=u*t;out.push([0,1].map(k=>.5*(2*b[k]+(c[k]-a[k])*t+(2*a[k]-5*b[k]+4*c[k]-d[k])*u+(3*b[k]-a[k]-3*c[k]+d[k])*w)))}}
+  return out.map(q=>[clamp(q[0],1.5,198.5),clamp(q[1],1.5,83.5)])}
+function line(pts){const L=[0];for(let i=1;i<pts.length;i++)L.push(L[i-1]+dist(pts[i],pts[i-1]));return{pts,L,len:L[L.length-1]}}
+function along(l,f){if(l.pts.length<2||!l.len)return l.pts[0];const d=clamp(f,0,1)*l.len;let i=1;while(i<l.L.length-1&&l.L[i]<d)i++;return mix(l.pts[i-1],l.pts[i],(d-l.L[i-1])/((l.L[i]-l.L[i-1])||1))}
+function part(l,a,b){const o=[along(l,a)];l.L.forEach((d,i)=>{const f=d/(l.len||1);if(f>a&&f<b)o.push(l.pts[i])});o.push(along(l,b));return o}
+function compile(play){
+  let pos={};play.players.forEach(p=>pos[p.id]=p.p);
+  let by=play.puck&&play.puck.by&&pos[play.puck.by]?play.puck.by:null,loose=by?null:(play.puck&&play.puck.at)||null;
+  const out=[];
+  for(const s of play.steps){
+    const c={start:pos,ln:{},by0:by,loose0:loose,ev:null,s},end={...pos};let mx=0;
+    for(const p of play.players){const m=s.mv[p.id];if(!m||!m.pts.length)continue;const l=line(smooth([pos[p.id],...m.pts]));l.b=m.b;c.ln[p.id]=l;end[p.id]=l.pts[l.pts.length-1];mx=Math.max(mx,l.len)}
+    const p0=pos,at=(id,f)=>c.ln[id]?along(c.ln[id],f):p0[id];
+    c.at=at;c.dur=clamp(mx/21,1.1,3.2);
+    let e=s.ev;if(e&&e.k==='pass'&&(!pos[e.to]||e.to===by))e=null;
+    if(e&&(by||loose)){
+      const rel=clamp(e.rel??.3,0,.8),from=by?at(by,rel):loose,spd=e.k==='shot'?95:e.k==='dump'?62:58;let arr=rel+.2,l;
+      for(let i=0;i<4;i++){const to=e.k==='pass'?at(e.to,arr):e.at;l=line(smooth([from,...(e.v||[]),to]));arr=clamp(rel+l.len/spd/c.dur,rel+.05,.97)}
+      const to=e.k==='pass'?at(e.to,arr):e.at;l=line(smooth([from,...(e.v||[]),to]));
+      c.ev={k:e.k,to:e.to,rel,arr,l};
+      if(e.k==='pass'){by=e.to;loose=null}else{by=null;loose=e.at}
+    }
+    if(!by&&loose&&!(c.ev&&c.ev.k==='shot')){let best=6;for(const p of play.players)if(c.ln[p.id]&&dist(end[p.id],loose)<best){best=dist(end[p.id],loose);by=p.id}if(by)loose=null}
+    pos=end;c.end=end;c.by1=by;c.loose1=loose;out.push(c)}
+  return out}
+function headed(c,p,f){const l=c.ln[p.id];if(l&&l.len>1){const a=along(l,Math.max(0,f-.04)),b=along(l,Math.min(1,f+.04)),d=dist(a,b)||1;const k=l.b?-1:1;return[(b[0]-a[0])/d*k,(b[1]-a[1])/d*k]}return[p.t==='b'?-1:1,0]}
+function puckAt(play,c,f,off){
+  const hold=id=>{const p=play.players.find(q=>q.id===id),h=headed(c,p,f),q=c.at(id,f);return[q[0]+h[0]*off,q[1]+h[1]*off]};
+  if(c.ev){const e=c.ev;if(f<e.rel)return c.by0?hold(c.by0):c.loose0;if(f<e.arr)return along(e.l,(f-e.rel)/(e.arr-e.rel));if(e.k==='pass')return hold(e.to);return f>=1&&c.by1?hold(c.by1):e.l.pts[e.l.pts.length-1]}
+  if(c.by0)return hold(c.by0);if(f>=1&&c.by1)return hold(c.by1);return c.loose0}
+// ---- App ----
+const $=i=>document.getElementById(i),esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';'),copy=o=>JSON.parse(JSON.stringify(o));
+const ls={get(k,d){try{return JSON.parse(localStorage.getItem(k))??d}catch{return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v));return true}catch{return false}}};
+const CATS=[...new Set(BOOK.map(b=>b.c))],built=BOOK.map(fromBook);
+let mine=ls.get('rb-plays',{}),cloud={},db=null;
+let cur=copy(built[0]),C=[],T={i:0,f:0},mode='watch',tool='skate',piece='LF',sel=null,focus=ls.get('rb-pos','All'),dirty=false,undo=[],redo=[];
+let playing=false,stopAt=null,speed=1,loop=false,port=false,view='full',px=4,R=2.6,live=null,raf=0,last=0;
+const uid=()=>'p'+Date.now().toString(36)+Math.random().toString(36).slice(2,6);
+// Saved plays come from storage: force the shape we expect
+function clean(o){const n=v=>Number.isFinite(+v)?+v:0,pt=p=>[clamp(n(p&&p[0]),1,199),clamp(n(p&&p[1]),1,84)],id=v=>String(v).replace(/[^\w-]/g,'').slice(0,30),s=(v,m)=>String(v??'').slice(0,m),pts=a=>(Array.isArray(a)?a:[]).slice(0,200).map(pt);
+  return{id:id(o.id),name:s(o.name,70)||'Untitled',cat:s(o.cat,40),desc:s(o.desc,400),view:['full','def','off'].includes(o.view)?o.view:'full',
+  players:(o.players||[]).slice(0,40).map(p=>({id:id(p.id),t:'abk'.includes(p.t)?p.t:'a',l:s(p.l,3),p:pt(p.p)})),
+  puck:o.puck?o.puck.by?{by:id(o.puck.by)}:o.puck.at?{at:pt(o.puck.at)}:null:null,
+  steps:(o.steps||[]).slice(0,30).map(q=>{const mv={};for(const k in q.mv||{})mv[id(k)]={b:!!q.mv[k].b,pts:pts(q.mv[k].pts)};const e=q.ev;
+    return{mv,ev:e&&['pass','dump','shot'].includes(e.k)?{k:e.k,rel:clamp(n(e.rel),0,.8),v:pts(e.v),...(e.k==='pass'?{to:id(e.to)}:{at:pt(e.at)})}:null,note:s(q.note,200),ink:(q.ink||[]).slice(0,40).map(pts)}}),
+  roles:Object.fromEntries(POS.map(p=>[p,s(o.roles&&o.roles[p],300)]))}}
+const saved=()=>({...mine,...cloud});
+
+// ---- Rink ----
+const RINK=(()=>{const L=(x,c,w)=>`<path d="M${x} 0V85" stroke="${c}" stroke-width="${w}"/>`,dot=(x,y)=>`<circle cx="${x}" cy="${y}" r="1.1" fill="#d81e36"/>`;
+ const end=x=>{const s=x<100?1:-1,g=x;return`<path d="M${g} ${28/3-5.4}V${85-28/3+5.4}" stroke="#d81e36" stroke-width=".5"/>
+ <path d="M${g} 36.5h${4.5*s}a6 6 0 010 12h${-4.5*s}" fill="#9fd0f5" stroke="#d81e36" stroke-width=".4" style="display:none"/>
+ <path d="M${g} 38.5V46.5L${g+4*s} 46.5Q${g+7*s} 42.5 ${g+4*s} 38.5Z" fill="#a9d6f7" stroke="#d81e36" stroke-width=".4"/>
+ <path d="M${g} 31.5L${g-11*s} 28.5M${g} 53.5L${g-11*s} 56.5" stroke="#d81e36" stroke-width=".4"/>
+ <path d="M${g} 39.5h${-2.6*s}q${-1*s} 0 ${-1*s} 1v4q0 1 ${1*s} 1h${2.6*s}Z" fill="#fff" stroke="#d81e36" stroke-width=".7"/>
+ ${[20.5,64.5].map(y=>{const c=g+20*s;return`<circle cx="${c}" cy="${y}" r="15" stroke="#d81e36" stroke-width=".45"/>${dot(c,y)}<path d="M${c-6} ${y-2.6}h4v-3M${c+6} ${y-2.6}h-4v-3M${c-6} ${y+2.6}h4v3M${c+6} ${y+2.6}h-4v3" stroke="#d81e36" stroke-width=".35"/>`}).join('')}`};
+ return`<clipPath id="ck"><rect width="200" height="85" rx="28"/></clipPath><rect x="-1.4" y="-1.4" width="202.8" height="87.8" rx="29.4" fill="#ffd43b"/><rect width="200" height="85" rx="28" fill="var(--ice)"/>
+ <g clip-path="url(#ck)" fill="none">${L(100,'#d81e36',1.3)}<path d="M100 0V85" stroke="#fff" stroke-width=".5" stroke-dasharray="1.6 1.6"/>
+ <circle cx="100" cy="42.5" r="15" stroke="#1c50cc" stroke-width=".45"/><circle cx="100" cy="42.5" r="1" fill="#1c50cc"/>${end(11)}${end(189)}</g><rect width="200" height="85" rx="28" fill="none" stroke="#22315e" stroke-width=".7"/>`})();
+const VX={full:[-3,206],def:[-3,108],off:[95,108]};
+const S=p=>port?[p[1],200-p[0]]:p;
+function layout(){const b=$('stage').getBoundingClientRect();if(!b.width||!b.height)return;port=b.width<b.height*1.15;const[x,w]=VX[view],vb=port?[-3,200-x-w,91,w]:[x,-3,w,91];
+ px=Math.min(b.width/vb[2],b.height/vb[3]);R=clamp(12.5/px,2.3,4.4);
+ $('rink').setAttribute('viewBox',vb.join(' '));$('gRink').setAttribute('transform',port?'matrix(0 -1 1 0 0 200)':'');$('zoom').textContent={full:'Full rink',def:'Our end',off:'Their end'}[view];statics();frame()}
+const d=pts=>'M'+pts.map(p=>S(p).map(v=>v.toFixed(2)).join(' ')).join('L');
+function wave(pts,amp,per,back){const l=line(pts);if(l.len<per)return pts;const o=[],n=Math.ceil(l.len/.45);for(let i=0;i<=n;i++){const f=i/n,a=along(l,Math.max(0,f-.01)),b=along(l,Math.min(1,f+.01)),q=along(l,f),k=dist(a,b)||1,s=l.len*f,z=Math.min(1,(l.len-s)/3)*amp*(back?Math.abs(Math.sin(Math.PI*s/per)):Math.sin(2*Math.PI*s/per));o.push([q[0]-(b[1]-a[1])/k*z,q[1]+(b[0]-a[0])/k*z])}return o}
+function head(pts,col,w){const l=line(pts);if(l.len<1)return'';const e=S(along(l,1)),a=S(along(l,Math.max(0,1-3/l.len))),k=dist(a,e)||1,u=[(e[0]-a[0])/k,(e[1]-a[1])/k],h=w*4.2;return`<path d="M${e[0]} ${e[1]}L${e[0]-u[0]*h-u[1]*h*.55} ${e[1]-u[1]*h+u[0]*h*.55}L${e[0]-u[0]*h+u[1]*h*.55} ${e[1]-u[1]*h-u[0]*h*.55}Z" fill="${col}"/>`}
+function routes(play,c,w,dim){let o='';
+ for(const p of play.players){const l=c.ln[p.id];if(!l||l.len<1)continue;const col=p.t==='b'?'var(--them)':'var(--us)',seg=[];
+  if(c.by0===p.id)seg.push([0,c.ev?c.ev.rel:1]);if(c.ev&&c.ev.to===p.id)seg.push([c.ev.arr,1]);
+  let pts=[],at=0;const base=(a,b)=>b-a>.01?(l.b?wave(part(l,a,b),1.5,3,1):part(l,a,b)):[];
+  for(const[a,b]of seg){pts.push(...base(at,a),...wave(part(l,a,b),1,4.4));at=b}pts.push(...base(at,1));
+  o+=`<g opacity="${dim&&dim(p)?.22:1}"><path d="${d(pts)}" stroke="${col}" stroke-width="${w}" fill="none" stroke-linejoin="round" stroke-linecap="round"/>${head(l.pts,col,w)}</g>`}
+ if(c.ev){const e=c.ev,pts=e.l.pts;if(e.k==='shot'){const a=wave2(pts,w*.9),b=wave2(pts,-w*.9);o+=`<path d="${d(a)}${d(b)}" stroke="#111" stroke-width="${w*.8}" fill="none"/>`+head(pts,'#111',w*1.4)}else o+=`<path d="${d(pts)}" stroke="#111" stroke-width="${w}" stroke-dasharray="${w*3} ${w*2.2}" fill="none"/>`+head(pts,'#111',w)}
+ return o}
+const wave2=(p,k)=>{const l=line(p),a=p[0],b=p[p.length-1],n=dist(a,b)||1,o=[-(b[1]-a[1])/n*k,(b[0]-a[0])/n*k];return part(l,0,Math.max(.1,1-2.5/(l.len||1))).map(q=>[q[0]+o[0],q[1]+o[1]])};
+const isDim=p=>mode==='watch'&&focus!=='All'&&!(p.t==='a'&&p.l===focus);
+function statics(){const c=C[T.i];$('gRoute').innerHTML=c?routes(cur,c,clamp(2.4/px,.45,.9),isDim):'';
+ $('gInk').innerHTML=c?(c.s.ink||[]).map(k=>k.length>1?`<path d="${d(smooth(k))}" stroke="#e07a00" stroke-width="${clamp(3/px,.6,1.1)}" fill="none" stroke-linecap="round" stroke-linejoin="round"/>`:'').join(''):'';
+ $('gTok').innerHTML=cur.players.map(p=>{const foc=mode==='watch'&&p.t==='a'&&p.l===focus,s=sel===p.id&&mode==='draw',r=R;
+  const sh=p.t==='k'?`<path d="M0 ${-r}L${r*.8} ${r*.7}H${-r*.8}Z" fill="#f27405" stroke="#fff" stroke-width="${r*.12}"/>`:p.t==='b'?`<rect x="${-r*.92}" y="${-r*.92}" width="${r*1.84}" height="${r*1.84}" rx="${r*.3}" fill="var(--them)" stroke="#fff" stroke-width="${r*.12}"/>`:`<circle r="${r}" fill="var(--us)" stroke="#fff" stroke-width="${r*.12}"/>`;
+  return`<g data-id="${p.id}" opacity="${isDim(p)?.4:1}">${foc||s?`<circle r="${r*1.5}" fill="#ffd43b" stroke="#22315e" stroke-width="${r*.1}"/>`:''}${sh}<text class="lab" y="${r*.4}" font-size="${r*1.15}">${esc(p.l)}</text></g>`}).join('')+`<g id="puck"><circle r="${R*.42}" fill="#0b0b0b" stroke="#fff" stroke-width="${R*.12}"/></g>`}
+function frame(){const c=C[T.i];if(!c)return;const f=T.f,ps=cur.players.map(p=>[...c.at(p.id,f)]);
+ // nudge overlapping markers apart so battles stay readable
+ if(!drag)for(let k=0;k<4;k++)for(let i=0;i<ps.length;i++)for(let j=i+1;j<ps.length;j++){const q=dist(ps[i],ps[j]),m=R*1.9;if(q<m){const u=q>.05?[(ps[j][0]-ps[i][0])/q,(ps[j][1]-ps[i][1])/q]:[0,1],h=(m-q)/2;ps[i][0]-=u[0]*h;ps[i][1]-=u[1]*h;ps[j][0]+=u[0]*h;ps[j][1]+=u[1]*h}}
+ shown=ps;const kids=$('gTok').children;ps.forEach((p,i)=>{const s=S(p);kids[i]&&kids[i].setAttribute('transform',`translate(${s[0].toFixed(2)} ${s[1].toFixed(2)})`)});
+ let pk=puckAt(cur,c,f,R*1.2);const g=$('puck');if(pk){const hold=c.ev?(f<c.ev.rel?c.by0:f>=c.ev.arr&&c.ev.k==='pass'?c.ev.to:null):f>=1?c.by1:c.by0;if(hold){const i=cur.players.findIndex(p=>p.id===hold),raw=c.at(hold,f);if(i>=0)pk=[pk[0]+ps[i][0]-raw[0],pk[1]+ps[i][1]-raw[1]]}
+  puckPos=pk;const s=S(pk);g.setAttribute('transform',`translate(${s[0].toFixed(2)} ${s[1].toFixed(2)})`)}else puckPos=null;g.style.display=pk?'':'none';
+ $('scrub').value=(T.i+f)*100;$('gRoute').style.opacity=playing?.45:1;say()}
+let shown=[],puckPos=null,drag=null,sayKey='';
+function say(){const k=[T.i,T.i===0&&T.f===0&&!playing,focus,cur.name,cur.steps.length].join();if(k===sayKey)return;sayKey=k;
+ const s=cur.steps[T.i],start=T.i===0&&T.f===0&&!playing;$('cap').textContent=start&&cur.desc?cur.desc:`${T.i+1} of ${cur.steps.length}: ${s&&s.note||'No note for this step.'}`;
+ const r=focus!=='All'&&cur.roles[focus];$('job').innerHTML=focus==='All'?(start?'Press play, or pick your position above to follow it.':''):`<b>${focus}:</b> ${esc(r||'No job written for this position yet.')}`}
+function build(){if(!cur.steps.length)cur.steps.push(newStep());C=compile(cur);T.i=clamp(T.i,0,C.length-1);$('scrub').max=C.length*100;sayKey='';statics();frame()}
+const newStep=()=>({mv:{},ev:null,note:'',ink:[]});
+
+// ---- Playback ----
+const ICO={p:'<svg viewBox="0 0 24 24"><path d="M7 4l13 8-13 8z"/></svg>',s:'<svg viewBox="0 0 24 24"><path d="M7 5h3v14H7zM14 5h3v14h-3z"/></svg>'};
+function setPlay(on){playing=on;$('play').innerHTML=on?ICO.s:ICO.p;$('play').setAttribute('aria-label',on?'Pause':'Play');cancelAnimationFrame(raf);if(on){last=0;raf=requestAnimationFrame(tick)}else stopAt=null;frame()}
+function tick(t){const dt=last?Math.min(.06,(t-last)/1000):0;last=t;T.f+=dt*speed/C[T.i].dur;
+ if(T.f>=1){if(stopAt===T.i){T.f=1;return setPlay(false)}
+  if(T.i<C.length-1){T.i++;T.f=0;statics();if(mode==='draw')drawSteps()}else if(loop){T.i=0;T.f=0;statics()}else{T.f=1;return setPlay(false)}}
+ frame();raf=requestAnimationFrame(tick)}
+function goTo(i,f=0){if(playing)setPlay(false);T={i:clamp(i,0,C.length-1),f};sayKey='';statics();frame();if(mode==='draw')drawPanel()}
+$('play').onclick=()=>{if(playing)return setPlay(false);if(T.i===C.length-1&&T.f>=1){T={i:0,f:0};statics()}stopAt=null;setPlay(true)};
+$('next').onclick=()=>{if(playing)setPlay(false);if(T.f>=1){if(T.i>=C.length-1)return;T={i:T.i+1,f:0};statics()}stopAt=T.i;setPlay(true)};
+$('prev').onclick=()=>goTo(T.f>.02?T.i:T.i-1);
+$('scrub').oninput=e=>{const v=+e.target.value/100;if(playing)setPlay(false);const i=Math.min(C.length-1,Math.floor(v)),ch=i!==T.i;T={i,f:v-i};if(ch){statics();if(mode==='draw')drawPanel()}frame()};
+$('speed').onclick=()=>{speed={1:1.5,1.5:.5,.5:1}[speed];$('speed').textContent=speed+'x'};
+$('loop').onclick=()=>{loop=!loop;$('loop').setAttribute('aria-pressed',loop)};
+$('zoom').onclick=()=>{view={full:'def',def:'off',off:'full'}[view];layout()};
+$('mirror').onclick=()=>edit(()=>{const m=p=>{p[1]=85-p[1]};cur.players.forEach(p=>{m(p.p);if(p.t==='a')p.l={LF:'RF',RF:'LF',LD:'RD',RD:'LD'}[p.l]||p.l});if(cur.puck&&cur.puck.at)m(cur.puck.at);
+ const sw=t=>t.replace(/\b(LF|RF|LD|RD)\b/g,x=>({LF:'RF',RF:'LF',LD:'RD',RD:'LD'})[x]).replace(/\b([Ll]eft|[Rr]ight) (?=wall|flank|corner|point|side|lane|dot|D\b)/g,(x,a)=>({left:'right',right:'left',Left:'Right',Right:'Left'})[a]+' ');
+ cur.steps.forEach(s=>{for(const k in s.mv)s.mv[k].pts.forEach(m);if(s.ev){s.ev.at&&m(s.ev.at);(s.ev.v||[]).forEach(m)}s.ink.forEach(k=>k.forEach(m));s.note=sw(s.note)});
+ const r=cur.roles;cur.roles={LF:sw(r.RF),RF:sw(r.LF),LD:sw(r.RD),RD:sw(r.LD),G:sw(r.G)}},true);
+
+// ---- Editing ----
+function own(){if(cur.book){cur.book=false;cur.id='';if(!/ \(mine\)$/.test(cur.name))cur.name=(cur.name+' (mine)').slice(0,70)}}
+function edit(fn,keep){if(playing)setPlay(false);const snap=JSON.stringify([cur,T.i]);if(!keep)T.f=0;own();fn();dirty=true;undo.push(snap);if(undo.length>80)undo.shift();redo=[];after()}
+function after(){ls.set('rb-draft',{cur,dirty,i:T.i});$('title').textContent=cur.name;build();if(mode==='draw')drawPanel()}
+function back(a,b){if(!a.length)return;b.push(JSON.stringify([cur,T.i]));const[c,i]=JSON.parse(a.pop());cur=c;T={i,f:0};sel=null;dirty=true;after()}
+const TOOLS=[['skate','Skate','M4 19C8 6 14 20 20 6M14 6h6v6'],['back','Backskate','M4 12a3 3 0 016 0 3 3 0 016 0h4M17 9l3 3-3 3'],['pass','Pass','M3 12h3M9 12h3M15 12h6M17 8l4 4-4 4'],['shot','Shoot','M3 10h14M3 14h14M15 6l6 6-6 6'],['move','Move','M12 3v18M3 12h18M9 6l3-3 3 3M9 18l3 3 3-3M6 9l-3 3 3 3M18 9l3 3-3 3'],['add','Add','M12 5v14M5 12h14'],['pen','Marker','M4 20l4-1L20 7l-3-3L5 16z'],['erase','Erase','M8 20l-5-5L14 4l6 6-10 10zM8 20h12']];
+const HINT={skate:'Drag from a player to draw where they skate.',back:'Drag from a player to draw backward skating.',pass:'Drag or tap from the puck to a teammate. End on open floor to dump it.',shot:'Tap the net, or any spot to shoot at.',move:'Drag a player to set the spot. Tap one for options.',pen:'Draw freehand on this step.',erase:'Tap a route, pass or marker line. Tap a player with no route to remove them.'};
+function drawPanel(){
+ $('tools').innerHTML=TOOLS.map(([k,n,p])=>`<button data-t="${k}" aria-pressed="${tool===k}"><svg viewBox="0 0 24 24"><path d="${p}"/></svg>${n}</button>`).join('');drawSteps();ctx()}
+function drawSteps(){const e=cur.steps[T.i].ev;
+ $('steps').innerHTML=`<button class="go" data-a="save">Save</button><button data-a="undo" aria-label="Undo" ${undo.length?'':'disabled'}><svg viewBox="0 0 24 24"><path d="M9 6L4 11l5 5M4 11h10a5 5 0 010 10h-2"/></svg></button><button data-a="redo" aria-label="Redo" ${redo.length?'':'disabled'}><svg viewBox="0 0 24 24"><path d="M15 6l5 5-5 5M20 11H10a5 5 0 000 10h2"/></svg></button>`+cur.steps.map((s,i)=>`<button data-s="${i}" aria-pressed="${i===T.i}" aria-label="Step ${i+1}">${i+1}</button>`).join('')+`<button data-a="add">Add step</button>`+(e?`<button data-a="rel">${e.k==='shot'?'Shot':'Pass'}: ${e.rel<.15?'early':e.rel<.45?'middle':'late'}</button>`:'')+(cur.steps.length>1?`<button data-a="del">Delete step</button>`:'')}
+function ctx(){const p=sel&&cur.players.find(q=>q.id===sel);
+ if(tool==='add')$('ctx').innerHTML='<div class="row">'+[...POS.map(l=>['a',l,l]),['a','X','Extra'],...Object.values(OPP).map(l=>['b',l,l]),['k','','Cone'],['puck','','Puck']].map(([t,l,n])=>`<button data-p="${t}|${l}" aria-pressed="${piece===t+'|'+l}" ${t==='b'&&piece!==t+'|'+l?'style="background:#c4162d"':''}>${n}</button>`).join('')+'</div>';
+ else if(p&&tool==='move')$('ctx').innerHTML=`<div class="row"><input class="sm" id="lab" maxlength="3" value="${esc(p.l)}" aria-label="Player label"><button data-a="give">Give puck</button><button data-a="team">Switch team</button><button data-a="rm">Remove</button></div>`;
+ else{$('ctx').innerHTML=`<input id="note" maxlength="200" placeholder="${HINT[tool]}" aria-label="Coaching note for this step">`;$('note').value=cur.steps[T.i].note}}
+$('ctx').addEventListener('change',e=>{if(e.target.id==='note'){const v=e.target.value;if(v!==cur.steps[T.i].note)edit(()=>cur.steps[T.i].note=v)}if(e.target.id==='lab'){const v=e.target.value.trim().toUpperCase();edit(()=>cur.players.find(q=>q.id===sel).l=v)}});
+$('ctx').onclick=e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.p){piece=b.dataset.p;ctx();return}const a=b.dataset.a,p=cur.players.find(q=>q.id===sel);if(!p)return;
+ if(a==='give')edit(()=>cur.puck={by:p.id});if(a==='team')edit(()=>p.t=p.t==='a'?'b':'a');if(a==='rm')drop(p.id)};
+function drop(id){edit(()=>{cur.players=cur.players.filter(p=>p.id!==id);if(cur.puck&&cur.puck.by===id)cur.puck={at:[...C[0].at(id,0)]};cur.steps.forEach(s=>{delete s.mv[id];if(s.ev&&s.ev.to===id)s.ev=null});sel=null})}
+$('tools').onclick=e=>{const b=e.target.closest('button');if(!b)return;tool=b.dataset.t;if(tool==='add'&&!piece.includes('|'))piece='a|LF';sel=null;const x=$('tools').scrollLeft;drawPanel();$('tools').scrollLeft=x;statics();frame();if(tool!=='add')hint(HINT[tool])};
+$('steps').onclick=e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.s)return goTo(+b.dataset.s);const a=b.dataset.a,x=$('steps').scrollLeft;
+ if(a==='undo')back(undo,redo);if(a==='redo')back(redo,undo);if(a==='save')openSave();
+ if(a==='add')edit(()=>{cur.steps.splice(T.i+1,0,newStep());T.i++});if(a==='del')edit(()=>cur.steps.splice(T.i,1));
+ if(a==='rel')edit(()=>{const v=cur.steps[T.i].ev;v.rel=v.rel<.15?.3:v.rel<.45?.6:.05});$('steps').scrollLeft=x};
+function xy(e){const m=$('rink').getScreenCTM().inverse(),q=new DOMPoint(e.clientX,e.clientY).matrixTransform(m);return port?[200-q.y,q.x]:[q.x,q.y]}
+const inIce=p=>[clamp(p[0],2,198),clamp(p[1],2,83)];
+function near(q,ends){let b=null,m=Math.max(R*1.5,24/px);const c=C[T.i];cur.players.forEach((p,i)=>{const k=Math.min(dist(q,shown[i]),ends?dist(q,c.end[p.id]):1e9);if(k<m){m=k;b=p}});return b}
+function rdp(p,e){if(p.length<3)return p;const a=p[0],b=p[p.length-1],n=dist(a,b);let m=0,k=0;for(let i=1;i<p.length-1;i++){const h=n>.01?Math.abs((b[0]-a[0])*(a[1]-p[i][1])-(a[0]-p[i][0])*(b[1]-a[1]))/n:dist(p[i],a);if(h>m){m=h;k=i}}return m>e?[...rdp(p.slice(0,k+1),e).slice(0,-1),...rdp(p.slice(k),e)]:[a,b]}
+const sg=$('stage');
+sg.addEventListener('pointerdown',e=>{if(e.target.closest('button')||drag||!e.isPrimary)return;
+ if(mode==='watch')return $('play').click();
+ e.preventDefault();if(document.activeElement&&document.activeElement.blur)document.activeElement.blur();if(playing||T.f){if(playing)setPlay(false);T.f=0;frame()}
+ const q=xy(e),p=near(q);sg.setPointerCapture(e.pointerId);drag={id:e.pointerId,q0:q,q,p,pts:[inIce(q)],tool};
+ if(tool==='move'&&T.i===0&&puckPos&&dist(q,puckPos)<Math.max(R,16/px)&&(!p||dist(q,puckPos)<dist(q,shown[cur.players.indexOf(p)])))drag.puck=true;
+ if((tool==='skate'||tool==='back')&&!p){drag.none=true}
+ if(tool==='move'&&p){drag.from=[...C[T.i].start[p.id]]}
+ frame()});
+sg.addEventListener('pointermove',e=>{if(!drag||e.pointerId!==drag.id)return;const g=drag,q=inIce(xy(e));g.q=q;if(dist(q,g.pts[g.pts.length-1])>.8)g.pts.push(q);g.far=g.far||dist(q,g.q0)*px>9;
+ const w=clamp(2.6/px,.5,1),c=C[T.i];let h='';
+ if((g.tool==='skate'||g.tool==='back')&&g.p)h=`<path d="${d([c.start[g.p.id],...g.pts])}" stroke="${g.p.t==='b'?'var(--them)':'var(--us)'}" stroke-width="${w}" fill="none" stroke-linecap="round" stroke-linejoin="round"/>`;
+ else if(g.tool==='pass'){const s=c.by0?c.at(c.by0,.3):c.loose0;if(s)h=`<path d="${d([s,...(g.pts.length>2?g.pts.slice(1):[q])])}" stroke="#111" stroke-width="${w}" stroke-dasharray="${w*3} ${w*2}" fill="none"/>`}
+ else if(g.tool==='pen')h=`<path d="${d(g.pts)}" stroke="#e07a00" stroke-width="${w*1.2}" fill="none" stroke-linecap="round"/>`;
+ else if(g.tool==='move'&&g.far&&(g.p||g.puck)){const el=g.puck?$('puck'):$('gTok').children[cur.players.indexOf(g.p)],s=S(q);el.setAttribute('transform',`translate(${s[0]} ${s[1]})`)}
+ $('gLive').innerHTML=h});
+const done=e=>{if(!drag||e.pointerId!==drag.id)return;const g=drag;drag=null;$('gLive').innerHTML='';if(e.type==='pointercancel')return frame();const st=cur.steps[T.i],c=C[T.i],q=inIce(g.q);
+ if(g.tool==='skate'||g.tool==='back'){if(!g.p)return hint('Start on a player, then drag.');if(!g.far)return frame();const pts=rdp([c.start[g.p.id],...g.pts.slice(1),q],.9).slice(1);return edit(()=>st.mv[g.p.id]={b:g.tool==='back',pts})}
+ if(g.tool==='pass'){if(!c.by0&&!c.loose0)return hint('Add a puck first.');const to=near(q,true);if(to&&to.id===c.by0)return hint('Finish on a teammate or on open floor.');
+  let v=[];if(g.far&&g.pts.length>6){const s=rdp(g.pts,2.2);v=s.slice(1,-1)}
+  return edit(()=>st.ev=to&&to.t!=='k'?{k:'pass',to:to.id,v,rel:.3}:{k:'dump',at:q,v,rel:.3})}
+ if(g.tool==='shot'){if(!c.by0&&!c.loose0)return hint('Add a puck first.');let at=q;for(const n of[[189,42.5],[11,42.5]])if(dist(q,n)<12)at=[n[0],clamp(q[1],40.2,44.8)];return edit(()=>st.ev={k:'shot',at,v:[],rel:.3})}
+ if(g.tool==='pen')return g.far?edit(()=>st.ink.push(rdp(g.pts,.5))):frame();
+ if(g.tool==='add'){const[t,l]=piece.split('|');if(t==='puck'){const p=near(q);return edit(()=>{T.i=0;cur.puck=p&&p.t!=='k'?{by:p.id}:{at:q}})}return edit(()=>cur.players.push({id:uid(),t,l,p:q}))}
+ if(g.tool==='move'){if(!g.far){sel=g.p?g.p.id:null;ctx();statics();return frame()}
+  if(g.puck){const p=near(q);return edit(()=>cur.puck=p&&p.t!=='k'?{by:p.id}:{at:q})}
+  if(!g.p)return frame();return edit(()=>{const id=g.p.id;let i=T.i-1;while(i>=0&&!(cur.steps[i].mv[id]&&cur.steps[i].mv[id].pts.length))i--;
+   if(T.i===0||g.p.t==='k')cur.players.find(p=>p.id===id).p=q;else if(i===T.i-1){const a=cur.steps[i].mv[id].pts;a[a.length-1]=q}else cur.steps[T.i-1].mv[id]={b:false,pts:[q]}})}
+ if(g.tool==='erase'){const lim=14/px;const hit=l=>{for(let f=0;f<=1;f+=.02)if(dist(along(l,f),q)<lim)return true};
+  const k=st.ink.findIndex(i=>i.length>1&&hit(line(i)));if(k>=0)return edit(()=>st.ink.splice(k,1));
+  const p=near(q);if(p&&c.ln[p.id])return edit(()=>delete st.mv[p.id]);if(p)return drop(p.id);
+  const r=cur.players.find(z=>c.ln[z.id]&&hit(c.ln[z.id]));if(r)return edit(()=>delete st.mv[r.id]);
+  if(c.ev&&hit(c.ev.l))return edit(()=>st.ev=null);if(!c.by0&&c.loose0&&T.i===0&&dist(q,c.loose0)<lim)return edit(()=>cur.puck=null)}
+ frame()};
+sg.addEventListener('pointerup',done);sg.addEventListener('pointercancel',done);
+let tt=0;function hint(m,act,fn){const t=$('toast');t.textContent=m;if(act){const b=document.createElement('button');b.textContent=act;b.onclick=()=>{t.hidden=true;fn()};t.append(b)}t.hidden=false;clearTimeout(tt);tt=setTimeout(()=>t.hidden=true,act?7000:2800)}
+
+// ---- Modes and positions ----
+function setMode(m){if(playing)setPlay(false);mode=m;$('mWatch').setAttribute('aria-pressed',m==='watch');$('mDraw').setAttribute('aria-pressed',m==='draw');$('watch').hidden=m!=='watch';$('draw').hidden=m!=='draw';$('rink').classList.toggle('draw',m==='draw');sel=null;if(m==='draw'){T.f=0;drawPanel()}sayKey='';layout()}
+$('mWatch').onclick=()=>setMode('watch');$('mDraw').onclick=()=>setMode('draw');
+function posRow(){$('pos').innerHTML=['All',...POS].map(p=>`<button data-f="${p}" aria-pressed="${p===focus}">${p==='All'?'Everyone':p}</button>`).join('')}
+$('pos').onclick=e=>{const b=e.target.closest('button');if(!b)return;focus=b.dataset.f;ls.set('rb-pos',focus);posRow();$('say').scrollTop=0;statics();frame()};
+
+// ---- Playbook ----
+$('book').innerHTML=`<div class="hd"><h2>Playbook</h2><button class="go" id="newP">New play</button><button id="shut" aria-label="Close playbook"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div><input id="find" type="search" placeholder="Search plays" aria-label="Search plays"><div class="row" id="ages" role="group" aria-label="Age level"></div><div class="row" id="cats"></div><div id="list"></div>`;
+let cat='All',age=[14,16,18].includes(ls.get('rb-age',18))?ls.get('rb-age',18):18;const thumbs=new Map();
+function thumb(p){const k=p.book?p.id:JSON.stringify(p);if(thumbs.has(k))return thumbs.get(k);const keep=port;port=false;const[x,w]=VX[p.view],W=1.1*w/108;let o='';
+ const cs=compile(p);cs.forEach(c=>{for(const q of p.players){const l=c.ln[q.id];if(l)o+=`<path d="${d(l.pts)}" stroke="${q.t==='b'?'#e58a96':'#1440b4'}" stroke-width="${W}"/>`}if(c.ev)o+=`<path d="${d(c.ev.l.pts)}" stroke="#111" stroke-width="${W}" stroke-dasharray="3 2"/>`});
+ o+=p.players.map(q=>`<circle cx="${q.p[0]}" cy="${q.p[1]}" r="${W*2.4}" fill="${q.t==='b'?'#c4162d':q.t==='k'?'#f27405':'#1440b4'}"/>`).join('');port=keep;
+ const s=`<svg class="th" viewBox="${x} -3 ${w} 91" aria-hidden="true"><path d="M100 28a15 15 0 000 29a15 15 0 000-29" stroke="#8fb0f0" stroke-width="1"/><path d="M100 0V85M11 4V81M189 4V81" stroke="#ee9aa5" stroke-width=".8"/><rect width="200" height="85" rx="28" stroke="#7d8fc0"/>${o}</svg>`;thumbs.set(k,s);return s}
+function list(){const my=Object.values(saved()),q=$('find').value.trim().toLowerCase();$('cats').innerHTML=['All','My plays',...CATS].map(c=>`<button data-c="${c}" aria-pressed="${c===cat}">${c}</button>`).join('');
+ const hit=p=>!q||(p.name+' '+p.cat+' '+p.desc).toLowerCase().includes(q),card=p=>`<button class="card" data-id="${p.id}" aria-current="${p.id===cur.id}">${thumb(p)}<span>${esc(p.name)}<small>${esc(p.book?p.lv+'U and up. '+p.desc:p.cat||'My play')}${!p.book&&!cloud[p.id]?' · this device only':''}</small></span></button>`;
+ $('ages').innerHTML=[14,16,18].map(a=>`<button data-g="${a}" aria-pressed="${a===age}">${a}U</button>`).join('');
+ const fit=p=>hit(p)&&p.lv<=age;let h='';const m=my.filter(hit);if(cat==='All'||cat==='My plays'){if(m.length||cat==='My plays')h+=`<h3>My plays</h3>`+(m.map(card).join('')||'<p>Nothing saved here yet. Draw a play, or open one from the book, change it and press Save.</p>')}
+ for(const c of CATS)if(cat==='All'||cat===c){const a=[...built.filter(p=>p.cat===c&&fit(p)),...(cat===c?my.filter(p=>p.cat===c&&hit(p)):[])];if(a.length)h+=`<h3>${c}</h3>`+a.map(card).join('')}
+ $('list').innerHTML=h||'<p>No play matches that. Try a shorter word or an older age level.</p>'}
+const shut=()=>$('book').classList.remove('open');
+$('openBook').onclick=()=>{if(playing)setPlay(false);list();$('book').classList.add('open')};$('shut').onclick=shut;
+$('ages').onclick=e=>{const b=e.target.closest('button');if(b){age=+b.dataset.g;ls.set('rb-age',age);list();$('list').scrollTop=0}};
+$('find').oninput=list;$('cats').onclick=e=>{const b=e.target.closest('button');if(b){cat=b.dataset.c;const x=$('cats').scrollLeft;list();$('cats').scrollLeft=x;$('list').scrollTop=0}};
+$('list').onclick=e=>{const b=e.target.closest('.card');if(!b)return;const p=built.find(x=>x.id===b.dataset.id)||saved()[b.dataset.id];if(p){load(p);shut();if(mode==='draw')setMode('watch')}};
+function load(p,isNew){const old=dirty?{cur,undo,redo}:null;if(playing)setPlay(false);cur=copy(p);undo=[];redo=[];T={i:0,f:0};dirty=false;sel=null;view=cur.view;ls.set('rb-draft',{cur,dirty,i:0});$('title').textContent=cur.name;C=compile(cur);build();layout();list();if(mode==='draw')drawPanel();
+ if(old)hint('Unsaved changes set aside.','Bring back',()=>{cur=old.cur;undo=old.undo;redo=old.redo;dirty=true;view=cur.view;T={i:0,f:0};after();layout()})}
+// ---- New play ----
+const A={LF:[92,42.5],RF:[92,64],LD:[68,30],RD:[68,55],G:[15,42.5]},B={F1:[108,42.5],F2:[108,64],D1:[132,30],D2:[132,55],G:[185,42.5]};
+const TPL=[['Empty floor','full',{},{}],['4-on-4, center','full',A,B],['Our end, 4-on-4','def',{LF:[42,24],RF:[38,56],LD:[10,20],RD:[18,48],G:A.G},{F1:[22,26],F2:[34,42],D1:[66,24],D2:[66,60]}],['Their end, 4-on-4','off',{LF:[182,14],RF:[176,54],LD:[140,24],RD:[140,58]},{F1:[158,28],F2:[156,52],D1:[180,24],D2:[178,44],G:B.G}],['Power play, 4-on-3','off',{RD:[138,42],LF:[160,17],RF:[160,68],LD:[181,47]},{F1:[153,42],D1:[172,32],D2:[172,53],G:B.G}],['3-on-3','full',{LF:[92,42.5],RF:[90,64],LD:[70,42.5],G:A.G},{F1:[108,42.5],F2:[110,64],D1:[130,42.5],G:B.G}]];
+$('tpl').innerHTML=TPL.map((t,i)=>`<button data-i="${i}">${t[0]}</button>`).join('');
+$('newP').onclick=()=>$('dNew').showModal();
+$('tpl').onclick=e=>{const b=e.target.closest('button');if(!b)return;const[n,v,a,o]=TPL[b.dataset.i],mk=(m,t)=>Object.entries(m).map(([l,p])=>({id:t+l,t,l,p:[...p]})),pl=[...mk(a,'a'),...mk(o,'b')];
+ $('dNew').close();shut();mode='draw';tool=pl.length?'skate':'add';piece='a|LF';load({id:'',name:'New play',cat:'',desc:'',view:v,players:pl,puck:pl.length?{by:a.LD&&v==='def'?'aLD':v==='off'&&a.RD&&a.LF[0]===160?'aRD':'aLF'}:null,steps:[newStep()],roles:Object.fromEntries(POS.map(p=>[p,'']))});setMode('draw')};
+document.querySelectorAll('[data-x]').forEach(b=>b.onclick=()=>b.closest('dialog').close());
+
+// ---- Saving ----
+$('sRoles').innerHTML=POS.map(p=>`<label>${p}<textarea id="r${p}" rows="2" maxlength="300"></textarea></label>`).join('');
+$('sCat').innerHTML=['My plays',...CATS].map(c=>`<option>${c}</option>`).join('');
+let delArm=false;
+function openSave(){const ex=cur.id&&saved()[cur.id];$('sName').value=cur.name;$('sCat').value=CATS.includes(cur.cat)?cur.cat:'My plays';$('sDesc').value=cur.desc;POS.forEach(p=>$('r'+p).value=cur.roles[p]||'');$('sCopy').hidden=$('sDel').hidden=!ex;delArm=false;$('sDel').textContent='Delete';$('dSave').showModal()}
+async function save(asCopy){own();if(asCopy||!cur.id)cur.id=uid();cur.name=$('sName').value.trim()||'Untitled play';cur.cat=$('sCat').value;cur.desc=$('sDesc').value.trim();POS.forEach(p=>cur.roles[p]=$('r'+p).value.trim());cur.view=view;
+ const p=clean(cur),o=JSON.stringify(p);$('dSave').close();$('title').textContent=cur.name;
+ let ok=false;if(db)try{await db.doc('plays/'+p.id).set({play:o,name:p.name,at:Date.now()});ok=true;cloud[p.id]=p;delete mine[p.id];ls.set('rb-plays',mine)}catch{}
+ if(!ok){mine[p.id]=p;ok=ls.set('rb-plays',mine);hint(ok?'Saved on this device only.':'Could not save. Check your connection and press Save again.')}else hint('Saved to your playbook.');
+ if(ok&&cur.id===p.id){dirty=false;ls.set('rb-draft',{cur,dirty,i:T.i})}sayKey='';frame();list()}
+$('fSave').onsubmit=e=>{e.preventDefault();save()};$('sCopy').onclick=()=>save(true);
+$('sDel').onclick=async()=>{if(!delArm){delArm=true;$('sDel').textContent='Tap again to delete';return}const id=cur.id;try{if(cloud[id]){await db.doc('plays/'+id).delete();delete cloud[id]}delete mine[id];ls.set('rb-plays',mine);$('dSave').close();dirty=false;load(built[0]);setMode('watch');hint('Play deleted.')}catch{$('dSave').close();hint('Could not delete it. Only the owner can remove shared plays.')}};
+addEventListener('keydown',e=>{if(/INPUT|TEXTAREA|SELECT|BUTTON/.test(e.target.tagName)&&e.target.id!=='scrub'||document.querySelector('dialog[open]'))return;if(e.key===' '){e.preventDefault();$('play').click()}else if(e.key==='ArrowRight')$('next').click();else if(e.key==='ArrowLeft')$('prev').click();else if((e.metaKey||e.ctrlKey)&&e.key==='z'){e.preventDefault();e.shiftKey?back(redo,undo):back(undo,redo)}});
+
+// ---- Start ----
+$('gRink').innerHTML=RINK;
+function start(s){s=s&&s.cur?s:ls.get('rb-draft',null);try{if(s&&s.cur){const b=s.cur.book&&built.find(p=>p.id===s.cur.id);cur=b?copy(b):clean(s.cur);dirty=!!s.dirty;T.i=s.i|0}}catch{cur=copy(built[0])}
+ for(const k in mine)try{mine[k]=clean(mine[k])}catch{delete mine[k]}
+ view=cur.view;$('title').textContent=cur.name;posRow();setPlay(false);build();list();setMode(s&&s.mode==='draw'?'draw':'watch')}
+const hot=window.claude&&window.claude.hot;if(hot&&hot.snapshot)hot.snapshot(()=>({cur:copy(cur),dirty,i:T.i,mode}));
+start(hot&&hot.data);if(hot&&hot.ready)hot.ready(x=>x&&x.cur&&start(x));
+const ro=new ResizeObserver(layout);ro.observe($('stage'));
+(async()=>{try{db=window.claude&&window.claude.use?await window.claude.use('db'):null;if(db)db.collection('plays').onSnapshot(s=>{cloud={};s.docs.forEach(x=>{try{const p=clean(JSON.parse(x.data().play));p.id=String(x.id).replace(/[^\w-]/g,'');cloud[p.id]=p}catch{}});list()},()=>{})}catch{db=null}})();
+}
+</script><script>if("serviceWorker" in navigator&&location.protocol==="https:")navigator.serviceWorker.register("sw.js").catch(()=>{});</script>
+</body></html>

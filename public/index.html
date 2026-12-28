@@ -38,7 +38,8 @@ header p{margin:10px 0 0;max-width:56ch;opacity:.85;font-size:1.08rem}
 .stripe{height:6px;background:linear-gradient(90deg,var(--girls) 0 25%,var(--boys) 25% 50%,var(--roller) 50% 75%,var(--board) 75%)}
 main.wrap{padding:34px 20px 40px}
 .pick{font-family:var(--display);font-size:1.5rem;text-transform:uppercase;letter-spacing:.04em;color:var(--muted);margin:0 0 16px}
-.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(400px,100%),1fr));gap:18px}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(300px,100%),1fr));gap:18px}
+.cards+.pick{margin-top:34px}
 .card{display:flex;flex-direction:column;background:var(--surface);border:1px solid var(--line);border-top:8px solid var(--c);border-radius:18px;padding:22px;text-decoration:none;transition:transform .15s,box-shadow .15s}
 .card:hover{transform:translateY(-3px);box-shadow:0 12px 30px rgba(15,29,46,.12)}
 .card .top{display:flex;gap:16px;align-items:center}
@@ -87,11 +88,20 @@ footer{color:var(--muted);font-size:.88rem;padding:8px 0 40px}
       <div class="facts"><span>4 skaters + goalie</span><span>206 drills</span><span>Works offline</span></div>
       <span class="go">Open the roller playbook &rarr;</span>
     </a>
+  </div>
+  <p class="pick">Draw plays and watch them run</p>
+  <div class="cards">
     <a class="card board" href="board/">
-      <div class="top"><img src="img/board.png" alt=""><div><div class="kind">Ice hockey coaches</div><h2>Play Board</h2></div></div>
+      <div class="top"><img src="img/board.png" alt=""><div><div class="kind">Ice hockey</div><h2>Ice Play Board</h2></div></div>
       <p>Draw a play with your finger and watch it run. Comes with animated breakouts, forechecks, power plays, faceoffs and more, with jobs for every position.</p>
       <div class="facts"><span>54 plays</span><span>14U to 18U</span><span>Works offline</span></div>
-      <span class="go">Open the play board &rarr;</span>
+      <span class="go">Open the ice play board &rarr;</span>
+    </a>
+    <a class="card roller" href="roller-board/">
+      <div class="top"><img src="img/roller-board.png" alt=""><div><div class="kind">Roller hockey</div><h2>Roller Play Board</h2></div></div>
+      <p>The same drawing board for 4-on-4. Comes with roller plays built for no offside and no icing: long passes, box defense, 4-on-3 power plays and more.</p>
+      <div class="facts"><span>32 plays</span><span>4 skaters + goalie</span><span>Works offline</span></div>
+      <span class="go">Open the roller play board &rarr;</span>
     </a>
   </div>
 
